@@ -1,0 +1,127 @@
+@implements IDisposable
+@inject KaraokeClientService KaraokeClient
+
+<div class="nk-reaction-rail @Class" style="@Style" aria-live="off" aria-hidden="true">
+    @foreach (var item in _activeReactions)
+    {
+        <div @key="item.Id"
+             class="nk-reaction-item @item.AnimationClass"
+             style="left: @(item.LeftPercent)%;">
+            <div class="nk-reaction-icon">
+                @((MarkupString)item.SvgMarkup)
+            </div>
+            <span class="nk-reaction-badge">@item.SenderName</span>
+        </div>
+    }
+</div>
+
+@code {
+    private const int MaxActiveStickers = 24;
+    private const int ReactionDurationMs = 2850;
+
+    private readonly List<ActiveReaction> _activeReactions = [];
+    private readonly CancellationTokenSource _disposeCts = new();
+    private long _nextId;
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public string? Style { get; set; }
+
+    private sealed record ActiveReaction(
+        long Id,
+        string StickerKey,
+        string SenderName,
+        string AnimationClass,
+        string SvgMarkup,
+        int LeftPercent);
+
+    protected override void OnInitialized()
+    {
+        KaraokeClient.OnReactionReceived += HandleReactionReceived;
+    }
+
+    private void HandleReactionReceived(string stickerKey, string senderName)
+    {
+        if (_disposeCts.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            if (_disposeCts.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var id = ++_nextId;
+            var (animClass, svgMarkup) = ResolveVisuals(stickerKey);
+            var safeSender = string.IsNullOrWhiteSpace(senderName) ? "Guest" : senderName.Trim();
+            var leftPercent = Random.Shared.Next(8, 76);
+
+            _activeReactions.Add(new ActiveReaction(
+                id,
+                stickerKey,
+                safeSender,
+                animClass,
+                svgMarkup,
+                leftPercent));
+
+            while (_activeReactions.Count > MaxActiveStickers)
+            {
+                _activeReactions.RemoveAt(0);
+            }
+
+            StateHasChanged();
+            _ = RemoveAfterDelayAsync(id);
+        });
+    }
+
+    private async Task RemoveAfterDelayAsync(long id)
+    {
+        try
+        {
+            await Task.Delay(ReactionDurationMs, _disposeCts.Token);
+            await InvokeAsync(() =>
+            {
+                if (_disposeCts.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                var index = _activeReactions.FindIndex(r => r.Id == id);
+                if (index >= 0)
+                {
+                    _activeReactions.RemoveAt(index);
+                    StateHasChanged();
+                }
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            // Component disposed
+        }
+    }
+
+    private static (string AnimationClass, string SvgMarkup) ResolveVisuals(string stickerKey) =>
+        stickerKey.ToLowerInvariant() switch
+        {
+            "heart" => ("nk-anim-float", """<svg viewBox="0 0 24 24" fill="#FF3B6B"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>"""),
+            "like" => ("nk-anim-pop", """<svg viewBox="0 0 24 24" fill="#22D3EE"><path d="M2 20h4V10H2v10zm20-9c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L13.17 2 7.59 7.59C7.22 7.95 7 8.45 7 9v9c0 1.1.9 2 2 2h8c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-1z"/></svg>"""),
+            "wow" => ("nk-anim-burst", """<svg viewBox="0 0 24 24" fill="#FBBF24"><path d="M12 2l2.6 5.9 6.4.6-4.8 4.2 1.4 6.3L12 15.7 6.4 19l1.4-6.3L3 8.5l6.4-.6L12 2z"/></svg>"""),
+            "flower" => ("nk-anim-rain", """<svg viewBox="0 0 24 24"><circle cx="12" cy="6.5" r="3.2" fill="#F472B6"/><circle cx="17.2" cy="10.3" r="3.2" fill="#F472B6"/><circle cx="15.2" cy="16.4" r="3.2" fill="#F472B6"/><circle cx="8.8" cy="16.4" r="3.2" fill="#F472B6"/><circle cx="6.8" cy="10.3" r="3.2" fill="#F472B6"/><circle cx="12" cy="12" r="2.8" fill="#FBBF24"/></svg>"""),
+            "cheers" => ("nk-anim-clink", """<svg viewBox="0 0 24 24" fill="#FBBF24"><path d="M6 3h5l-.6 5.2A3.5 3.5 0 0 1 7.9 11v7h2.6v2H4.5v-2H7v-7a3.5 3.5 0 0 1-2.5-2.8L4 3h2zm12 0h-5l.6 5.2a3.5 3.5 0 0 0 2.5 2.8v7h-2.6v2h6v-2H17v-7a3.5 3.5 0 0 0 2.5-2.8L20 3h-2z"/></svg>"""),
+            "clap" => ("nk-anim-pop", """<svg viewBox="0 0 24 24" fill="#34D399"><path d="M11 2v3h2V2h-2zm-5.2 2.2l2.1 2.1 1.4-1.4-2.1-2.1-1.4 1.4zm12.4 0l-2.1 2.1-1.4-1.4 2.1-2.1 1.4 1.4zM16.5 8.5l-3.9 3.9-1.4-1.4 3.2-3.2a1.2 1.2 0 0 0-1.7-1.7L8.5 10.3a4 4 0 0 0 0 5.6l2.4 2.4a4 4 0 0 0 5.6 0l4.3-4.3a1.2 1.2 0 0 0-1.7-1.7l-1.8 1.8-.8-.8 2.4-2.4a1.2 1.2 0 1 0-1.7-1.7l-.7.7z"/></svg>"""),
+            "laugh" => ("nk-anim-burst", """<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#FBBF24"/><path d="M7.5 10.2c.8-1 2.2-1 3 0M13.5 10.2c.8-1 2.2-1 3 0" stroke="#0B0E17" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M7.5 13.5h9a4.5 4.5 0 0 1-9 0z" fill="#0B0E17"/></svg>"""),
+            _ => ("nk-anim-float", """<svg viewBox="0 0 24 24" fill="#FF3B6B"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>""")
+        };
+
+    public void Dispose()
+    {
+        KaraokeClient.OnReactionReceived -= HandleReactionReceived;
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+    }
+}

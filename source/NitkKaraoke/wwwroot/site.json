@@ -1,0 +1,22 @@
+{
+  "enabled": true,
+  "themeName": "New Year Countdown",
+  "targetYear": 2027,
+  "utcOffsetHours": 7,
+  "showFireworks": true,
+  "showWishesTicker": true,
+  "countdownSeconds": 30,
+  "soundTriggerKey": "cheer",
+  "wishes": [
+    "สวัสดีปีใหม่ 2027! ขอให้เสียงเพลงและความสุขอยู่กับทุกคนตลอดปี 🎉",
+    "Happy New Year 2027! Sing loud, laugh hard, shine bright! ✨",
+    "ขอให้ปีใหม่นี้เต็มไปด้วยรอยยิ้ม สุขภาพแข็งแรง และความสำเร็จ 🥂",
+    "May every song tonight bring unforgettable memories to the stage! 🎤",
+    "โชคดี มีความสุข ร่ำรวยเงินทอง ตลอดปี 2027 นะครับ/ค่ะ 🌟"
+  ],
+  "blessings": [
+    "ขอให้ปี 2027 เป็นปีที่เปล่งประกาย สุขภาพดี การงานรุ่งเรือง สมหวังทุกประการ!",
+    "Wishing you health, joy, prosperity, and endless encore moments in 2027!",
+    "คิดสิ่งใดขอให้สมปรารถนา มีพลังบวกและเสียงหัวเราะในทุกๆ วัน!"
+  ]
+}

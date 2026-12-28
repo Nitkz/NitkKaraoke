@@ -1,11 +1,13 @@
 @page "/"
 @using System.Text.Json
+@implements IDisposable
 @inject KaraokeClientService KaraokeClient
 @inject TasteProfileService TasteProfileService
+@inject LanguageService Lang
 @inject HttpClient Http
 @inject NavigationManager Nav
 
-<PageTitle>Nitk Karaoke | YouTube Karaoke Room</PageTitle>
+<PageTitle>@Lang.T("Home.PageTitle")</PageTitle>
 
 <style>
     .nk-home-stage {
@@ -112,7 +114,7 @@
                     Nitk <span style="color: #FF3B6B;">Karaoke</span>
                 </MudText>
                 <MudText Typo="Typo.subtitle1" Style="color: #94A3B8; max-width: 640px; margin: 4px auto 0;">
-                    Open a stage on your TV or PC, scan the QR code from any phone, and queue YouTube karaoke together.
+                    @Lang.T("Home.HeroSubtitle")
                 </MudText>
             </MudItem>
 
@@ -123,18 +125,18 @@
                         <div class="d-flex align-center gap-2 flex-wrap">
                             <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Style="color: #FBBF24;" />
                             <MudText Typo="Typo.subtitle1" Class="karaoke-title" Style="color: #F8FAFC; font-weight: 600;">
-                                Party Vibe &amp; Taste Profile
+                                @Lang.T("Home.VibeTitle")
                             </MudText>
                             @if (_tasteProfile.HasPreferences)
                             {
                                 <MudChip T="string" Size="Size.Small" Style="background: rgba(52, 211, 153, 0.16); color: #34D399;">
-                                    @_tasteProfile.Genres.Count genres · @_tasteProfile.Eras.Count eras · @_tasteProfile.Moods.Count moods
+                                    @Lang.T("Home.VibeSummary", _tasteProfile.Genres.Count, _tasteProfile.Eras.Count, _tasteProfile.Moods.Count)
                                 </MudChip>
                             }
                             else
                             {
                                 <MudText Typo="Typo.caption" Style="color: #94A3B8;">
-                                    Optional — ranks curated playlists for your room
+                                    @Lang.T("Home.VibeOptional")
                                 </MudText>
                             }
                         </div>
@@ -145,7 +147,7 @@
                                        Style="color: #22D3EE;"
                                        StartIcon="@(_wizardOpen ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.Tune)"
                                        OnClick="@(() => _wizardOpen = !_wizardOpen)">
-                                @(_wizardOpen ? "Hide Wizard" : (_tasteProfile.HasPreferences ? "Edit Vibe" : "Customize Vibe (3 Steps)"))
+                                @(_wizardOpen ? Lang.T("Home.HideWizard") : (_tasteProfile.HasPreferences ? Lang.T("Home.EditVibe") : Lang.T("Home.CustomizeVibe")))
                             </MudButton>
                             <MudButton Variant="Variant.Filled"
                                        Color="Color.Primary"
@@ -153,7 +155,7 @@
                                        Disabled="_busy"
                                        StartIcon="@Icons.Material.Filled.FlashOn"
                                        OnClick="SkipAndCreateRoomAsync">
-                                Skip &amp; Create Room Now
+                                @Lang.T("Home.SkipAndCreate")
                             </MudButton>
                         </div>
                     </div>
@@ -165,7 +167,7 @@
                             <button type="button"
                                     class="nk-wizard-step @(_wizardStep == 0 ? "active" : "")"
                                     @onclick="@(() => _wizardStep = 0)">
-                                <span>1. Genres</span>
+                                <span>@Lang.T("Home.StepGenres")</span>
                                 @if (_tasteProfile.Genres.Count > 0)
                                 {
                                     <span style="color: #22D3EE;">(@_tasteProfile.Genres.Count)</span>
@@ -174,7 +176,7 @@
                             <button type="button"
                                     class="nk-wizard-step @(_wizardStep == 1 ? "active" : "")"
                                     @onclick="@(() => _wizardStep = 1)">
-                                <span>2. Eras</span>
+                                <span>@Lang.T("Home.StepEras")</span>
                                 @if (_tasteProfile.Eras.Count > 0)
                                 {
                                     <span style="color: #22D3EE;">(@_tasteProfile.Eras.Count)</span>
@@ -183,7 +185,7 @@
                             <button type="button"
                                     class="nk-wizard-step @(_wizardStep == 2 ? "active" : "")"
                                     @onclick="@(() => _wizardStep = 2)">
-                                <span>3. Moods</span>
+                                <span>@Lang.T("Home.StepMoods")</span>
                                 @if (_tasteProfile.Moods.Count > 0)
                                 {
                                     <span style="color: #22D3EE;">(@_tasteProfile.Moods.Count)</span>
@@ -194,7 +196,7 @@
                         @if (_wizardStep == 0)
                         {
                             <MudText Typo="Typo.body2" Style="color: #94A3B8;" Class="mb-2">
-                                Pick your favorite karaoke genres:
+                                @Lang.T("Home.PickGenres")
                             </MudText>
                             <div class="d-flex flex-wrap gap-2">
                                 @foreach (var genre in GenreOptions)
@@ -212,7 +214,7 @@
                         else if (_wizardStep == 1)
                         {
                             <MudText Typo="Typo.body2" Style="color: #94A3B8;" Class="mb-2">
-                                Which eras get everyone singing?
+                                @Lang.T("Home.PickEras")
                             </MudText>
                             <div class="d-flex flex-wrap gap-2">
                                 @foreach (var era in EraOptions)
@@ -230,7 +232,7 @@
                         else
                         {
                             <MudText Typo="Typo.body2" Style="color: #94A3B8;" Class="mb-2">
-                                Choose the mood for tonight:
+                                @Lang.T("Home.PickMoods")
                             </MudText>
                             <div class="d-flex flex-wrap gap-2">
                                 @foreach (var mood in MoodOptions)
@@ -252,7 +254,7 @@
                                            Size="Size.Small"
                                            Disabled="@(_wizardStep == 0)"
                                            OnClick="@(() => _wizardStep = Math.Max(0, _wizardStep - 1))">
-                                    Back
+                                    @Lang.T("Home.Back")
                                 </MudButton>
                                 @if (_wizardStep < 2)
                                 {
@@ -260,7 +262,7 @@
                                                Color="Color.Secondary"
                                                Size="Size.Small"
                                                OnClick="@(() => _wizardStep = Math.Min(2, _wizardStep + 1))">
-                                        Next Step
+                                        @Lang.T("Home.NextStep")
                                     </MudButton>
                                 }
                                 else
@@ -270,7 +272,7 @@
                                                Size="Size.Small"
                                                StartIcon="@Icons.Material.Filled.Check"
                                                OnClick="SaveTasteProfileAsync">
-                                        Save &amp; Rank Playlists
+                                        @Lang.T("Home.SaveAndRank")
                                     </MudButton>
                                 }
                             </div>
@@ -282,7 +284,7 @@
                                                Size="Size.Small"
                                                Color="Color.Error"
                                                OnClick="ResetTasteProfileAsync">
-                                        Clear
+                                        @Lang.T("Home.Clear")
                                     </MudButton>
                                 }
                                 <MudButton Variant="Variant.Filled"
@@ -290,7 +292,7 @@
                                            Size="Size.Small"
                                            Disabled="_busy"
                                            OnClick="SkipAndCreateRoomAsync">
-                                    Skip &amp; Create Room Now
+                                    @Lang.T("Home.SkipAndCreate")
                                 </MudButton>
                             </div>
                         </div>
@@ -306,22 +308,22 @@
                             <div class="d-flex align-center gap-2">
                                 <MudIcon Icon="@Icons.Material.Filled.Tv" Style="color: #FF3B6B;" />
                                 <MudText Typo="Typo.h5" Class="karaoke-title" Style="color: #F8FAFC;">
-                                    1. Create TV / PC Room
+                                    @Lang.T("Home.CreateTitle")
                                 </MudText>
                             </div>
                         </CardHeaderContent>
                     </MudCardHeader>
                     <MudCardContent>
                         <MudTextField @bind-Value="_createLabel"
-                                      Label="Room Name (optional)"
-                                      Placeholder="e.g. Living Room TV"
+                                      Label="@Lang.T("Home.RoomNameLabel")"
+                                      Placeholder="@Lang.T("Home.RoomNamePlaceholder")"
                                       Variant="Variant.Outlined"
                                       MaxLength="32"
                                       Class="mb-3" />
 
                         <MudTextField @bind-Value="_createPin"
-                                      Label="Optional Host PIN"
-                                      Placeholder="Leave blank for open room"
+                                      Label="@Lang.T("Home.HostPinLabel")"
+                                      Placeholder="@Lang.T("Home.HostPinPlaceholder")"
                                       Variant="Variant.Outlined"
                                       MaxLength="12"
                                       Class="mb-3" />
@@ -330,21 +332,21 @@
                         {
                             <MudSelect T="string"
                                        @bind-Value="_selectedPlaylistId"
-                                       Label="Quick-Seed Playlist (optional)"
+                                       Label="@Lang.T("Home.QuickSeedLabel")"
                                        Variant="Variant.Outlined"
                                        Class="mb-3"
                                        Clearable="true">
-                                <MudSelectItem T="string" Value="@string.Empty">None (Start with empty queue)</MudSelectItem>
+                                <MudSelectItem T="string" Value="@string.Empty">@Lang.T("Home.QuickSeedNone")</MudSelectItem>
                                 @foreach (var pl in _playlists)
                                 {
                                     <MudSelectItem T="string" Value="@pl.Id">
                                         @if (pl.IsRecommended)
                                         {
-                                            <span>★ @pl.Name (@pl.Tracks.Count songs — Recommended)</span>
+                                            <span>@Lang.T("Home.PlaylistSongsRecommended", pl.Name, pl.Tracks.Count)</span>
                                         }
                                         else
                                         {
-                                            <span>@pl.Name (@pl.Tracks.Count songs)</span>
+                                            <span>@Lang.T("Home.PlaylistSongs", pl.Name, pl.Tracks.Count)</span>
                                         }
                                     </MudSelectItem>
                                 }
@@ -363,7 +365,7 @@
                                    Disabled="_busy"
                                    StartIcon="@Icons.Material.Filled.Tv"
                                    OnClick="CreateRoomAsync">
-                            @(_busy ? "Opening Stage..." : "Create Karaoke Room")
+                            @(_busy ? Lang.T("Home.OpeningStage") : Lang.T("Home.CreateRoomButton"))
                         </MudButton>
                     </MudCardContent>
                 </MudCard>
@@ -377,20 +379,20 @@
                             <div class="d-flex align-center gap-2">
                                 <MudIcon Icon="@Icons.Material.Filled.QrCodeScanner" Style="color: #22D3EE;" />
                                 <MudText Typo="Typo.h5" Class="karaoke-title" Style="color: #F8FAFC;">
-                                    2. Join from Phone
+                                    @Lang.T("Home.JoinTitle")
                                 </MudText>
                             </div>
                         </CardHeaderContent>
                     </MudCardHeader>
                     <MudCardContent>
                         <MudTextField @bind-Value="_joinCode"
-                                      Label="Room Code"
-                                      Placeholder="e.g. AB12CD"
+                                      Label="@Lang.T("Home.RoomCodeLabel")"
+                                      Placeholder="@Lang.T("Home.RoomCodePlaceholder")"
                                       Variant="Variant.Outlined"
                                       MaxLength="12"
                                       Class="mb-3" />
                         <MudTextField @bind-Value="_joinPin"
-                                      Label="PIN (if locked)"
+                                      Label="@Lang.T("Home.PinIfLockedLabel")"
                                       Variant="Variant.Outlined"
                                       MaxLength="12"
                                       Class="mb-3" />
@@ -405,7 +407,7 @@
                                    Disabled="_busy"
                                    StartIcon="@Icons.Material.Filled.PhoneAndroid"
                                    OnClick="JoinRoomAsync">
-                            Join Room Remote
+                            @Lang.T("Home.JoinRoomButton")
                         </MudButton>
                     </MudCardContent>
                 </MudCard>
@@ -419,11 +421,11 @@
                         <div class="d-flex align-center gap-2">
                             <MudIcon Icon="@Icons.Material.Filled.History" Style="color: #22D3EE;" />
                             <MudText Typo="Typo.h6" Class="karaoke-title" Style="color: #F8FAFC;">
-                                Recent Rooms
+                                @Lang.T("Home.RecentRoomsTitle")
                             </MudText>
                         </div>
                         <MudText Typo="Typo.caption" Style="color: #94A3B8;">
-                            Last @_recentRooms.Count visited on this device
+                            @Lang.T("Home.RecentRoomsSubtitle", _recentRooms.Count)
                         </MudText>
                     </div>
 
@@ -468,7 +470,7 @@
                                                    FullWidth="true"
                                                    StartIcon="@Icons.Material.Filled.Tv"
                                                    OnClick="@(() => OpenRecentRoomAsync(room, "Screen"))">
-                                            Open Screen
+                                            @Lang.T("Home.OpenScreen")
                                         </MudButton>
                                         <MudButton Variant="Variant.Outlined"
                                                    Color="Color.Secondary"
@@ -476,7 +478,7 @@
                                                    FullWidth="true"
                                                    StartIcon="@Icons.Material.Filled.PhoneAndroid"
                                                    OnClick="@(() => OpenRecentRoomAsync(room, "Remote"))">
-                                            Open Remote
+                                            @Lang.T("Home.OpenRemote")
                                         </MudButton>
                                     </div>
                                 </div>
@@ -519,6 +521,18 @@
     private List<RecentRoomEntry> _recentRooms = [];
     private List<CuratedPlaylistOption> _playlists = [];
     private string _selectedPlaylistId = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        Lang.OnLanguageChanged += HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Lang.OnLanguageChanged -= HandleLanguageChanged;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -799,7 +813,7 @@
             }
             else
             {
-                _createError = res.Error ?? "Failed to create room.";
+                _createError = res.Error ?? Lang.T("Home.ErrorCreateFailed");
             }
         }
         catch (Exception ex)
@@ -816,7 +830,7 @@
     {
         if (string.IsNullOrWhiteSpace(_joinCode))
         {
-            _joinError = "Please enter a room code.";
+            _joinError = Lang.T("Home.ErrorEnterRoomCode");
             return;
         }
 
@@ -840,7 +854,7 @@
             }
             else
             {
-                _joinError = res.Error ?? "Unable to join room.";
+                _joinError = res.Error ?? Lang.T("Home.ErrorJoinFailed");
             }
         }
         catch (Exception ex)
@@ -867,13 +881,13 @@
         _recentRooms = await TasteProfileService.RemoveRecentRoomAsync(roomCode);
     }
 
-    private static string FormatRelativeTime(DateTime utc)
+    private string FormatRelativeTime(DateTime utc)
     {
         var elapsed = DateTime.UtcNow - utc;
-        if (elapsed.TotalMinutes < 1) return "Just now";
-        if (elapsed.TotalMinutes < 60) return $"{(int)elapsed.TotalMinutes}m ago";
-        if (elapsed.TotalHours < 24) return $"{(int)elapsed.TotalHours}h ago";
-        return $"{(int)elapsed.TotalDays}d ago";
+        if (elapsed.TotalMinutes < 1) return Lang.T("Common.JustNow");
+        if (elapsed.TotalMinutes < 60) return Lang.T("Common.MinutesAgo", (int)elapsed.TotalMinutes);
+        if (elapsed.TotalHours < 24) return Lang.T("Common.HoursAgo", (int)elapsed.TotalHours);
+        return Lang.T("Common.DaysAgo", (int)elapsed.TotalDays);
     }
 
     private sealed class CuratedPlaylistOption

@@ -1,0 +1,409 @@
+@inject KaraokeClientService KaraokeClient
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@if (IsScreenMode)
+{
+    @if (_activeBadge is not null)
+    {
+        <div class="nk-sfx-badge d-flex align-center gap-2 px-3 py-2"
+             style="background: rgba(20, 25, 40, 0.94); border: 1px solid #22D3EE; border-radius: 999px; box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);">
+            <span style="font-size: 1.25rem; line-height: 1;">@_activeBadge.Icon</span>
+            <div class="d-flex flex-column" style="line-height: 1.15;">
+                <MudText Typo="Typo.body2" Style="color: #F8FAFC; font-weight: 700;">
+                    @_activeBadge.Label
+                </MudText>
+                <MudText Typo="Typo.caption" Style="color: #22D3EE; font-size: 0.7rem;">
+                    @_activeBadge.SenderName
+                </MudText>
+            </div>
+        </div>
+    }
+}
+else
+{
+    <MudPaper Elevation="0" Class="nk-sfx-pad pa-3"
+              Style="background: #141928; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;">
+        <div class="d-flex align-center justify-space-between mb-3">
+            <div class="d-flex align-center gap-2">
+                <MudIcon Icon="@Icons.Material.Filled.GraphicEq" Color="Color.Secondary" Size="Size.Small" />
+                <MudText Typo="Typo.subtitle1" Style="color: #F8FAFC; font-weight: 700;">
+                    DJ Soundboard
+                </MudText>
+            </div>
+
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Error"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.StopCircle"
+                       OnClick="StopAllSfxAsync"
+                       Style="min-height: 36px; border-radius: 8px; font-weight: 600;">
+                Stop All SFX
+            </MudButton>
+        </div>
+
+        @* 2x3 Tactile DJ SFX Pad *@
+        <div class="nk-sfx-grid mb-3"
+             style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+            @foreach (var pad in _pads)
+            {
+                var isPulsing = _lastTriggeredKey == pad.Key;
+                <button type="button"
+                        class="nk-sfx-btn d-flex flex-column align-center justify-center gap-1 pa-2"
+                        @onclick="@(() => TriggerPadAsync(pad))"
+                        style="@GetPadStyle(pad, isPulsing)">
+                    <span style="font-size: 1.5rem; line-height: 1.1;">@pad.Icon</span>
+                    <span style="font-size: 0.8rem; font-weight: 700; color: #F8FAFC; letter-spacing: 0.01em;">
+                        @pad.Label
+                    </span>
+                    <span style="font-size: 0.65rem; color: #94A3B8; text-transform: uppercase;">
+                        @(pad.AttackType == "fade" ? "Fade" : "Punch")
+                    </span>
+                </button>
+            }
+        </div>
+
+        @* SFX Master Volume (0-150%) *@
+        <div class="pa-2 mb-3"
+             style="background: #0F1322; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;">
+            <div class="d-flex align-center justify-space-between mb-1">
+                <div class="d-flex align-center gap-1">
+                    <MudIcon Icon="@Icons.Material.Filled.VolumeUp" Size="Size.Small" Style="color: #22D3EE;" />
+                    <MudText Typo="Typo.caption" Style="color: #F8FAFC; font-weight: 600;">
+                        SFX Master Volume
+                    </MudText>
+                </div>
+                <MudText Typo="Typo.caption"
+                         Style="color: #22D3EE; font-family: 'Kanit', sans-serif; font-variant-numeric: tabular-nums; font-weight: 700;">
+                    @_masterVolume%
+                </MudText>
+            </div>
+            <MudSlider T="int"
+                       Value="_masterVolume"
+                       ValueChanged="OnMasterVolumeChangedAsync"
+                       Min="0"
+                       Max="150"
+                       Step="5"
+                       Color="Color.Secondary" />
+        </div>
+
+        @* Auto-Trigger Milestones (persisted in localStorage) *@
+        <div class="pa-2"
+             style="background: #0F1322; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;">
+            <MudText Typo="Typo.caption" Class="d-block mb-2" Style="color: #94A3B8; font-weight: 600;">
+                Auto-Trigger Milestones
+            </MudText>
+            <div class="d-flex flex-column gap-1">
+                <div class="d-flex align-center justify-space-between">
+                    <MudText Typo="Typo.body2" Style="color: #F8FAFC;">Song Start (Ding)</MudText>
+                    <MudSwitch T="bool"
+                               Value="_milestones.SongStart"
+                               ValueChanged="@(v => ToggleMilestoneAsync(nameof(MilestoneSettings.SongStart), v))"
+                               Color="Color.Secondary"
+                               Size="Size.Small" />
+                </div>
+                <div class="d-flex align-center justify-space-between">
+                    <MudText Typo="Typo.body2" Style="color: #F8FAFC;">Finale / Climax (Cheer)</MudText>
+                    <MudSwitch T="bool"
+                               Value="_milestones.Finale"
+                               ValueChanged="@(v => ToggleMilestoneAsync(nameof(MilestoneSettings.Finale), v))"
+                               Color="Color.Tertiary"
+                               Size="Size.Small" />
+                </div>
+                <div class="d-flex align-center justify-space-between">
+                    <MudText Typo="Typo.body2" Style="color: #F8FAFC;">Song End (Applause)</MudText>
+                    <MudSwitch T="bool"
+                               Value="_milestones.SongEnd"
+                               ValueChanged="@(v => ToggleMilestoneAsync(nameof(MilestoneSettings.SongEnd), v))"
+                               Color="Color.Primary"
+                               Size="Size.Small" />
+                </div>
+            </div>
+        </div>
+    </MudPaper>
+}
+
+@code {
+    private const string VolumeStorageKey = "nitk_sfx_master_volume";
+    private const string MilestonesStorageKey = "nitk_sfx_milestones";
+
+    [Parameter] public string RoomCode { get; set; } = string.Empty;
+    [Parameter] public string SenderName { get; set; } = "DJ";
+    [Parameter] public bool IsScreenMode { get; set; }
+
+    private readonly List<SfxPreset> _pads = new()
+    {
+        new("applause", "Applause", "👏", "fade", "#FF3B6B"),
+        new("airhorn", "Airhorn", "📯", "fade", "#FBBF24"),
+        new("rimshot", "Rimshot", "🥁", "instant", "#22D3EE"),
+        new("boom", "Boom", "💥", "instant", "#FB7185"),
+        new("ding", "Ding", "🔔", "instant", "#34D399"),
+        new("cheer", "Cheer", "🎉", "fade", "#22D3EE")
+    };
+
+    private int _masterVolume = 100;
+    private string? _lastTriggeredKey;
+    private SfxBadgeInfo? _activeBadge;
+    private CancellationTokenSource? _badgeCts;
+    private CancellationTokenSource? _pulseCts;
+    private MilestoneSettings _milestones = new();
+    private bool _subscribed;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        if (IsScreenMode && !_subscribed)
+        {
+            KaraokeClient.OnSfxTriggered += HandleSfxTriggered;
+            KaraokeClient.OnSfxStopped += HandleSfxStopped;
+            _subscribed = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("nitkSfx.init");
+            await LoadPreferencesAsync();
+            await JS.InvokeVoidAsync("nitkSfx.setMasterVolume", _masterVolume);
+            StateHasChanged();
+        }
+        catch
+        {
+            // Ignore JS interop failures if disposed or pre-rendered
+        }
+    }
+
+    private async Task LoadPreferencesAsync()
+    {
+        try
+        {
+            var savedVol = await JS.InvokeAsync<string?>("localStorage.getItem", VolumeStorageKey);
+            if (int.TryParse(savedVol, out var vol))
+            {
+                _masterVolume = Math.Clamp(vol, 0, 150);
+            }
+
+            var savedMilestones = await JS.InvokeAsync<string?>("localStorage.getItem", MilestonesStorageKey);
+            if (!string.IsNullOrWhiteSpace(savedMilestones))
+            {
+                var parsed = System.Text.Json.JsonSerializer.Deserialize<MilestoneSettings>(savedMilestones);
+                if (parsed is not null)
+                {
+                    _milestones = parsed;
+                }
+            }
+        }
+        catch
+        {
+            // Use defaults if localStorage is unavailable
+        }
+    }
+
+    private async Task TriggerPadAsync(SfxPreset pad)
+    {
+        _lastTriggeredKey = pad.Key;
+        _pulseCts?.Cancel();
+        _pulseCts?.Dispose();
+        _pulseCts = new CancellationTokenSource();
+        var token = _pulseCts.Token;
+
+        _ = ClearPulseAfterDelayAsync(token);
+
+        var volumeScale = Math.Clamp(_masterVolume / 100.0, 0.0, 1.5);
+        if (!string.IsNullOrWhiteSpace(RoomCode))
+        {
+            var sender = string.IsNullOrWhiteSpace(SenderName) ? "DJ" : SenderName;
+            await KaraokeClient.TriggerSfxAsync(RoomCode, pad.Key, sender, volumeScale);
+        }
+    }
+
+    private async Task ClearPulseAfterDelayAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(220, token);
+            if (!token.IsCancellationRequested && !_disposed)
+            {
+                _lastTriggeredKey = null;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            // Expected when tapped rapidly
+        }
+    }
+
+    private async Task StopAllSfxAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("nitkSfx.stopAll");
+        }
+        catch
+        {
+            // Ignore JS errors
+        }
+
+        if (!string.IsNullOrWhiteSpace(RoomCode))
+        {
+            await KaraokeClient.StopAllSfxAsync(RoomCode);
+        }
+    }
+
+    private async Task OnMasterVolumeChangedAsync(int value)
+    {
+        _masterVolume = Math.Clamp(value, 0, 150);
+        try
+        {
+            await JS.InvokeVoidAsync("nitkSfx.setMasterVolume", _masterVolume);
+            await JS.InvokeVoidAsync("localStorage.setItem", VolumeStorageKey, _masterVolume.ToString());
+        }
+        catch
+        {
+            // Ignore storage/JS errors
+        }
+    }
+
+    private async Task ToggleMilestoneAsync(string key, bool enabled)
+    {
+        switch (key)
+        {
+            case nameof(MilestoneSettings.SongStart):
+                _milestones.SongStart = enabled;
+                break;
+            case nameof(MilestoneSettings.Finale):
+                _milestones.Finale = enabled;
+                break;
+            case nameof(MilestoneSettings.SongEnd):
+                _milestones.SongEnd = enabled;
+                break;
+        }
+
+        try
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(_milestones);
+            await JS.InvokeVoidAsync("localStorage.setItem", MilestonesStorageKey, json);
+        }
+        catch
+        {
+            // Ignore storage errors
+        }
+    }
+
+    private void HandleSfxTriggered(string sfxKey, string senderName, double volumeScale)
+    {
+        if (_disposed || !IsScreenMode)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            if (_disposed) return;
+
+            try
+            {
+                await JS.InvokeVoidAsync("nitkSfx.play", sfxKey, volumeScale);
+            }
+            catch
+            {
+                // Ignore JS audio errors
+            }
+
+            var preset = _pads.FirstOrDefault(p => string.Equals(p.Key, sfxKey, StringComparison.OrdinalIgnoreCase));
+            _activeBadge = new SfxBadgeInfo(
+                preset?.Icon ?? "🔊",
+                preset?.Label ?? sfxKey,
+                string.IsNullOrWhiteSpace(senderName) ? "DJ" : senderName);
+
+            _badgeCts?.Cancel();
+            _badgeCts?.Dispose();
+            _badgeCts = new CancellationTokenSource();
+            var token = _badgeCts.Token;
+
+            StateHasChanged();
+
+            try
+            {
+                await Task.Delay(2400, token);
+                if (!token.IsCancellationRequested && !_disposed)
+                {
+                    _activeBadge = null;
+                    StateHasChanged();
+                }
+            }
+            catch (TaskCanceledException)
+            {
+                // Expected when another SFX plays before badge expires
+            }
+        });
+    }
+
+    private void HandleSfxStopped()
+    {
+        if (_disposed || !IsScreenMode)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            if (_disposed) return;
+
+            _badgeCts?.Cancel();
+            _activeBadge = null;
+            try
+            {
+                await JS.InvokeVoidAsync("nitkSfx.stopAll");
+            }
+            catch
+            {
+                // Ignore JS errors
+            }
+            StateHasChanged();
+        });
+    }
+
+    private static string GetPadStyle(SfxPreset pad, bool isPulsing)
+    {
+        var border = isPulsing ? pad.AccentColor : "rgba(255,255,255,0.1)";
+        var bg = isPulsing ? "#1C2338" : "#0F1322";
+        var shadow = isPulsing ? $"0 0 14px {pad.AccentColor}55" : "none";
+        return $"min-height: 72px; background: {bg}; border: 1px solid {border}; border-radius: 12px; cursor: pointer; box-shadow: {shadow}; transition: transform 80ms ease, background 120ms ease, border-color 120ms ease;";
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_subscribed)
+        {
+            KaraokeClient.OnSfxTriggered -= HandleSfxTriggered;
+            KaraokeClient.OnSfxStopped -= HandleSfxStopped;
+            _subscribed = false;
+        }
+
+        _badgeCts?.Cancel();
+        _badgeCts?.Dispose();
+        _pulseCts?.Cancel();
+        _pulseCts?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    private sealed record SfxPreset(string Key, string Label, string Icon, string AttackType, string AccentColor);
+    private sealed record SfxBadgeInfo(string Icon, string Label, string SenderName);
+
+    private sealed class MilestoneSettings
+    {
+        public bool SongStart { get; set; }
+        public bool Finale { get; set; }
+        public bool SongEnd { get; set; }
+    }
+}

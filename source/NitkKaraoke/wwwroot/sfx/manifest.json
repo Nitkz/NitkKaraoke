@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "sounds": [
+    {
+      "key": "applause",
+      "label": "Applause",
+      "icon": "👏",
+      "attackType": "fade",
+      "defaultVolume": 0.9,
+      "url": null
+    },
+    {
+      "key": "airhorn",
+      "label": "Airhorn",
+      "icon": "📯",
+      "attackType": "fade",
+      "defaultVolume": 0.85,
+      "url": null
+    },
+    {
+      "key": "rimshot",
+      "label": "Rimshot",
+      "icon": "🥁",
+      "attackType": "instant",
+      "defaultVolume": 0.95,
+      "url": null
+    },
+    {
+      "key": "boom",
+      "label": "Boom",
+      "icon": "💥",
+      "attackType": "instant",
+      "defaultVolume": 0.95,
+      "url": null
+    },
+    {
+      "key": "ding",
+      "label": "Ding",
+      "icon": "🔔",
+      "attackType": "instant",
+      "defaultVolume": 0.85,
+      "url": null
+    },
+    {
+      "key": "cheer",
+      "label": "Cheer",
+      "icon": "🎉",
+      "attackType": "fade",
+      "defaultVolume": 0.9,
+      "url": null
+    }
+  ]
+}

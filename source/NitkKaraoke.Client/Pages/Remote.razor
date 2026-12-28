@@ -678,7 +678,22 @@
         </MudGrid>
     </MudTabPanel>
 
-    <!-- TAB 5: LIBRARY -->
+    <!-- TAB 5: PARTY FX (Stickers & DJ Soundboard) -->
+    <MudTabPanel Text="Party" Icon="@Icons.Material.Filled.Celebration">
+        <MudGrid Spacing="3">
+            <MudItem xs="12">
+                <ReactionBar RoomCode="@RoomCode"
+                             SenderName="@(string.IsNullOrWhiteSpace(_requestedBy) ? "Guest" : _requestedBy)" />
+            </MudItem>
+            <MudItem xs="12">
+                <SfxPad RoomCode="@RoomCode"
+                        SenderName="@(string.IsNullOrWhiteSpace(_requestedBy) ? "DJ" : _requestedBy)"
+                        IsScreenMode="false" />
+            </MudItem>
+        </MudGrid>
+    </MudTabPanel>
+
+    <!-- TAB 6: LIBRARY -->
     <MudTabPanel Text="Library" Icon="@Icons.Material.Filled.Favorite">
         <LibraryPanel Library="KaraokeClient.CurrentLibrary"
                       OnRequeueTrack="HandleRequeueFavoriteAsync"

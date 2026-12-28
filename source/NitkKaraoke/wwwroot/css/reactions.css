@@ -1,0 +1,280 @@
+/* Live Animated Stickers & Reactions ("Midnight Neon Stage") */
+
+.nk-reaction-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    gap: 8px;
+    width: 100%;
+}
+
+.nk-reaction-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 48px;
+    min-height: 54px;
+    padding: 8px 6px;
+    border-radius: 12px;
+    border: 1px solid var(--nk-border, rgba(255, 255, 255, 0.08));
+    background: var(--nk-surface, #141928);
+    color: var(--nk-text-primary, #F8FAFC);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nk-reaction-btn:hover {
+    background: var(--nk-surface-hover, #1C2338);
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+.nk-reaction-btn:active,
+.nk-reaction-btn.nk-reaction-btn-pulse {
+    transform: scale(0.92);
+    border-color: var(--nk-secondary, #22D3EE);
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.28);
+}
+
+.nk-reaction-btn-svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+    flex-shrink: 0;
+}
+
+.nk-reaction-btn-label {
+    font-family: 'Bai Jamjuree', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--nk-text-secondary, #94A3B8);
+    white-space: nowrap;
+}
+
+/* Non-overlapping side rail container for Screen.razor */
+.nk-reaction-rail {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 220px;
+    pointer-events: none;
+    overflow: hidden;
+    contain: layout style;
+}
+
+.nk-reaction-item {
+    position: absolute;
+    bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation-duration: 2.8s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.nk-reaction-icon {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+}
+
+.nk-reaction-icon svg {
+    width: 40px;
+    height: 40px;
+    display: block;
+}
+
+.nk-reaction-badge {
+    background: rgba(15, 19, 34, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--nk-text-primary, #F8FAFC);
+    font-family: 'Bai Jamjuree', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 2px 8px;
+    border-radius: 999px;
+    max-width: 120px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Keyframe animations */
+.nk-anim-float {
+    animation-name: nk-react-float;
+}
+
+.nk-anim-pop {
+    animation-name: nk-react-pop;
+}
+
+.nk-anim-rain {
+    animation-name: nk-react-rain;
+}
+
+.nk-anim-clink {
+    animation-name: nk-react-clink;
+}
+
+.nk-anim-burst {
+    animation-name: nk-react-burst;
+}
+
+@keyframes nk-react-float {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 16px, 0) scale(0.5);
+    }
+    14% {
+        opacity: 1;
+        transform: translate3d(-6px, -24px, 0) scale(1.08);
+    }
+    45% {
+        opacity: 1;
+        transform: translate3d(8px, -110px, 0) scale(1);
+    }
+    75% {
+        opacity: 0.85;
+        transform: translate3d(-6px, -185px, 0) scale(0.96);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(4px, -245px, 0) scale(0.85);
+    }
+}
+
+@keyframes nk-react-pop {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.25) rotate(-10deg);
+    }
+    18% {
+        opacity: 1;
+        transform: translate3d(0, -18px, 0) scale(1.22) rotate(6deg);
+    }
+    32% {
+        opacity: 1;
+        transform: translate3d(0, -40px, 0) scale(0.96) rotate(-3deg);
+    }
+    65% {
+        opacity: 0.95;
+        transform: translate3d(0, -135px, 0) scale(1.02) rotate(2deg);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(0, -225px, 0) scale(0.8) rotate(0deg);
+    }
+}
+
+@keyframes nk-react-rain {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, -220px, 0) scale(0.75) rotate(-18deg);
+    }
+    15% {
+        opacity: 1;
+        transform: translate3d(-10px, -165px, 0) scale(1.05) rotate(12deg);
+    }
+    50% {
+        opacity: 1;
+        transform: translate3d(12px, -90px, 0) scale(1) rotate(-10deg);
+    }
+    80% {
+        opacity: 0.85;
+        transform: translate3d(-8px, -28px, 0) scale(0.95) rotate(8deg);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(4px, 8px, 0) scale(0.82) rotate(16deg);
+    }
+}
+
+@keyframes nk-react-clink {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.4);
+    }
+    16% {
+        opacity: 1;
+        transform: translate3d(0, -26px, 0) scale(1.14) rotate(-12deg);
+    }
+    28% {
+        transform: translate3d(0, -48px, 0) scale(1.18) rotate(14deg);
+    }
+    40% {
+        transform: translate3d(0, -72px, 0) scale(1.06) rotate(-8deg);
+    }
+    70% {
+        opacity: 0.92;
+        transform: translate3d(0, -155px, 0) scale(1) rotate(4deg);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(0, -230px, 0) scale(0.84) rotate(0deg);
+    }
+}
+
+@keyframes nk-react-burst {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.2);
+    }
+    15% {
+        opacity: 1;
+        transform: translate3d(0, -22px, 0) scale(1.28);
+    }
+    30% {
+        opacity: 1;
+        transform: translate3d(0, -52px, 0) scale(0.95);
+    }
+    50% {
+        opacity: 1;
+        transform: translate3d(0, -105px, 0) scale(1.1);
+    }
+    80% {
+        opacity: 0.8;
+        transform: translate3d(0, -185px, 0) scale(0.94);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(0, -240px, 0) scale(0.76);
+    }
+}
+
+/* Rest Mode & Reduced Motion */
+body.rest .nk-reaction-rail,
+body.rest-deep .nk-reaction-rail {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease;
+}
+
+body.rest .nk-reaction-item,
+body.rest-deep .nk-reaction-item {
+    animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nk-reaction-btn {
+        transition: none !important;
+    }
+
+    .nk-reaction-item {
+        animation: none !important;
+        opacity: 0.92;
+        bottom: 16px;
+    }
+}

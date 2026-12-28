@@ -29,6 +29,9 @@ public sealed class KaraokeClientService : IAsyncDisposable
     public event Action<int, bool>? OnVolumeCommand;
     public event Action<string>? OnError;
     public event Action? OnHostPinChanged;
+    public event Action<string, string>? OnReactionReceived;
+    public event Action<string, string, double>? OnSfxTriggered;
+    public event Action? OnSfxStopped;
     public event Action<HubConnectionState>? OnConnectionStateChanged;
 
     public KaraokeClientService(NavigationManager navigationManager)
@@ -82,6 +85,21 @@ public sealed class KaraokeClientService : IAsyncDisposable
             {
                 CurrentLibrary = library;
                 OnLibraryUpdated?.Invoke(library);
+            });
+
+            _hubConnection.On<string, string>(nameof(IKaraokeClient.OnReactionReceived), (stickerKey, senderName) =>
+            {
+                OnReactionReceived?.Invoke(stickerKey, senderName);
+            });
+
+            _hubConnection.On<string, string, double>(nameof(IKaraokeClient.OnSfxTriggered), (sfxKey, senderName, volumeScale) =>
+            {
+                OnSfxTriggered?.Invoke(sfxKey, senderName, volumeScale);
+            });
+
+            _hubConnection.On(nameof(IKaraokeClient.OnSfxStopped), () =>
+            {
+                OnSfxStopped?.Invoke();
             });
 
             _hubConnection.Reconnecting += _ =>
@@ -317,6 +335,30 @@ public sealed class KaraokeClientService : IAsyncDisposable
             roomCode);
         CurrentLibrary = lib;
         return lib;
+    }
+
+    public async Task SendReactionAsync(string roomCode, string stickerKey, string senderName)
+    {
+        if (_hubConnection?.State == HubConnectionState.Connected)
+        {
+            await _hubConnection.InvokeAsync(nameof(IKaraokeHub.SendReaction), roomCode, stickerKey, senderName);
+        }
+    }
+
+    public async Task TriggerSfxAsync(string roomCode, string sfxKey, string senderName, double volumeScale = 1.0)
+    {
+        if (_hubConnection?.State == HubConnectionState.Connected)
+        {
+            await _hubConnection.InvokeAsync(nameof(IKaraokeHub.TriggerSfx), roomCode, sfxKey, senderName, volumeScale);
+        }
+    }
+
+    public async Task StopAllSfxAsync(string roomCode)
+    {
+        if (_hubConnection?.State == HubConnectionState.Connected)
+        {
+            await _hubConnection.InvokeAsync(nameof(IKaraokeHub.StopAllSfx), roomCode);
+        }
     }
 
     private void StartHeartbeat(string roomCode)

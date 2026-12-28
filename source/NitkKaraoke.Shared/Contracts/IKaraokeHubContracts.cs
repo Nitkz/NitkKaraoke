@@ -14,6 +14,9 @@ public interface IKaraokeClient
     Task OnErrorMessage(string message);
     Task OnHostPinChanged();
     Task OnLibraryUpdated(RoomLibrarySnapshot library);
+    Task OnReactionReceived(string stickerKey, string senderName);
+    Task OnSfxTriggered(string sfxKey, string senderName, double volumeScale);
+    Task OnSfxStopped();
 }
 
 /// <summary>
@@ -41,4 +44,7 @@ public interface IKaraokeHub
     Task<RoomLibrarySnapshot> ClearHistory(string roomCode);
     Task SendVolumeCommand(string roomCode, int delta, bool isMuteToggle);
     Task SendHeartbeat(string roomCode);
+    Task SendReaction(string roomCode, string stickerKey, string senderName);
+    Task TriggerSfx(string roomCode, string sfxKey, string senderName, double volumeScale);
+    Task StopAllSfx(string roomCode);
 }

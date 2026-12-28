@@ -1,0 +1,503 @@
+@using System.Text.Json.Serialization
+@implements IDisposable
+@implements IAsyncDisposable
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@if (_isActive && _config is not null)
+{
+    @if (ShouldRenderCanvas)
+    {
+        <canvas id="@_canvasId" class="nk-festive-canvas" aria-hidden="true"></canvas>
+    }
+
+    @if (_config.ShowWishesTicker && _config.Wishes.Count > 0)
+    {
+        <div class="nk-festive-ticker" role="region" aria-label="@_config.ThemeName wishes">
+            <div class="nk-festive-ticker-badge">
+                <span class="nk-festive-dot" aria-hidden="true"></span>
+                <span>@_config.ThemeName</span>
+            </div>
+            <div class="nk-festive-marquee-viewport">
+                <div class="nk-festive-marquee-track">
+                    @foreach (var wish in _config.Wishes)
+                    {
+                        <span class="nk-festive-wish-item">@wish</span>
+                    }
+                    @foreach (var wish in _config.Wishes)
+                    {
+                        <span class="nk-festive-wish-item" aria-hidden="true">@wish</span>
+                    }
+                </div>
+            </div>
+            @if (_inCountdown)
+            {
+                <div class="nk-festive-pill nk-tabular" aria-live="polite">
+                    <span class="nk-festive-pill-label">@_config.TargetYear IN</span>
+                    <span class="nk-festive-pill-time">@FormatCountdown(_remainingSeconds)</span>
+                </div>
+            }
+        </div>
+    }
+    else if (_inCountdown)
+    {
+        <div class="nk-festive-floating-countdown nk-tabular" aria-live="polite">
+            <span class="nk-festive-pill-label">@_config.ThemeName · @_config.TargetYear</span>
+            <span class="nk-festive-pill-time">@FormatCountdown(_remainingSeconds)</span>
+        </div>
+    }
+
+    @if (_inCelebration)
+    {
+        <div class="nk-festive-celebration" role="status" aria-live="polite">
+            <div class="nk-festive-celebration-title">
+                🎉 Happy New Year <span class="nk-tabular">@_config.TargetYear</span>!
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_currentBlessing))
+            {
+                <div class="nk-festive-celebration-sub">@_currentBlessing</div>
+            }
+        </div>
+    }
+}
+
+<style>
+    .nk-festive-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 40;
+    }
+
+    .nk-festive-ticker {
+        position: relative;
+        z-index: 45;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 36px;
+        padding: 0 14px;
+        background: linear-gradient(90deg, rgba(15, 19, 34, 0.96) 0%, rgba(20, 25, 40, 0.96) 50%, rgba(15, 19, 34, 0.96) 100%);
+        border-bottom: 1px solid rgba(251, 191, 36, 0.25);
+        color: #F8FAFC;
+        font-size: 0.85rem;
+        overflow: hidden;
+    }
+
+    .nk-festive-ticker-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: rgba(251, 191, 36, 0.14);
+        border: 1px solid rgba(251, 191, 36, 0.45);
+        color: #FBBF24;
+        font-weight: 600;
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+
+    .nk-festive-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #FF3B6B;
+        box-shadow: 0 0 8px #FF3B6B;
+    }
+
+    .nk-festive-marquee-viewport {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+    }
+
+    .nk-festive-marquee-track {
+        display: inline-flex;
+        align-items: center;
+        gap: 48px;
+        white-space: nowrap;
+        will-change: transform;
+        animation: nk-festive-scroll 38s linear infinite;
+    }
+
+    .nk-festive-wish-item {
+        color: #F8FAFC;
+        font-weight: 500;
+    }
+
+    .nk-festive-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+        padding: 2px 12px;
+        border-radius: 999px;
+        background: rgba(255, 59, 107, 0.18);
+        border: 1px solid rgba(255, 59, 107, 0.55);
+    }
+
+    .nk-festive-floating-countdown {
+        position: fixed;
+        top: 12px;
+        right: 16px;
+        z-index: 46;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(15, 19, 34, 0.92);
+        border: 1px solid rgba(251, 191, 36, 0.55);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+    }
+
+    .nk-festive-pill-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: #FBBF24;
+    }
+
+    .nk-festive-pill-time {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #22D3EE;
+    }
+
+    .nk-festive-celebration {
+        position: fixed;
+        top: 44px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 46;
+        max-width: min(92vw, 680px);
+        padding: 10px 22px;
+        border-radius: 14px;
+        background: rgba(15, 19, 34, 0.94);
+        border: 1px solid rgba(251, 191, 36, 0.65);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        text-align: center;
+        pointer-events: none;
+    }
+
+    .nk-festive-celebration-title {
+        font-family: 'Mitr', sans-serif;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #FBBF24;
+    }
+
+    .nk-festive-celebration-sub {
+        margin-top: 2px;
+        font-size: 0.9rem;
+        color: #F8FAFC;
+    }
+
+    @@keyframes nk-festive-scroll {
+        0% {
+            transform: translateX(0);
+        }
+        100% {
+            transform: translateX(-50%);
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .nk-festive-marquee-track {
+            animation: none;
+        }
+    }
+</style>
+
+@code {
+    private const int CelebrationDurationSeconds = 60;
+
+    private readonly string _canvasId = $"nk-festive-canvas-{Guid.NewGuid():N}";
+    private SiteConfig? _config;
+    private bool _isActive;
+    private bool _isPreviewCountdown;
+    private bool _inCountdown;
+    private bool _inCelebration;
+    private bool _fireworksStarted;
+    private bool _celebrationSoundTriggered;
+    private int _remainingSeconds;
+    private string? _currentBlessing;
+    private DateTimeOffset? _previewTargetUtc;
+    private CancellationTokenSource? _cts;
+    private bool _disposed;
+
+    private bool ShouldRenderCanvas =>
+        _isActive && _config is not null && (_config.ShowFireworks || _inCountdown || _inCelebration);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await InitializeAsync();
+        }
+
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (ShouldRenderCanvas && !_fireworksStarted)
+        {
+            _fireworksStarted = true;
+            try
+            {
+                await JS.InvokeVoidAsync("nitkFestive.startFireworks", _canvasId);
+            }
+            catch
+            {
+                _fireworksStarted = false;
+            }
+        }
+        else if (!ShouldRenderCanvas && _fireworksStarted)
+        {
+            _fireworksStarted = false;
+            try
+            {
+                await JS.InvokeVoidAsync("nitkFestive.stopFireworks");
+            }
+            catch
+            {
+                // Ignore JS interop failures during teardown
+            }
+        }
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            var uri = Nav.ToAbsoluteUri(Nav.Uri);
+            _isPreviewCountdown = HasQueryParam(uri.Query, "ny", "countdown");
+
+            _config = await Http.GetFromJsonAsync<SiteConfig>("/site.json");
+        }
+        catch
+        {
+            _config = null;
+        }
+
+        if (_disposed || _config is null)
+        {
+            return;
+        }
+
+        if (!_config.Enabled && !_isPreviewCountdown)
+        {
+            _isActive = false;
+            return;
+        }
+
+        _isActive = true;
+        var countdownWindow = Math.Max(1, _config.CountdownSeconds);
+
+        if (_isPreviewCountdown)
+        {
+            _previewTargetUtc = DateTimeOffset.UtcNow.AddSeconds(countdownWindow);
+        }
+
+        UpdateCountdownState();
+        StateHasChanged();
+
+        _cts = new CancellationTokenSource();
+        _ = RunTickLoopAsync(_cts.Token);
+    }
+
+    private async Task RunTickLoopAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                if (_disposed) break;
+
+                var changed = UpdateCountdownState();
+                if (changed)
+                {
+                    await InvokeAsync(StateHasChanged);
+                }
+
+                if (_celebrationSoundTriggered)
+                {
+                    _celebrationSoundTriggered = false;
+                    var soundKey = _config?.SoundTriggerKey;
+                    if (!string.IsNullOrWhiteSpace(soundKey))
+                    {
+                        try
+                        {
+                            await JS.InvokeVoidAsync("nitkFestive.triggerSound", ct, soundKey);
+                        }
+                        catch
+                        {
+                            // Ignore if SFX engine is unavailable
+                        }
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected on dispose
+        }
+    }
+
+    private bool UpdateCountdownState()
+    {
+        if (_config is null) return false;
+
+        var nowUtc = DateTimeOffset.UtcNow;
+        var countdownWindow = Math.Max(1, _config.CountdownSeconds);
+
+        DateTimeOffset targetUtc;
+        if (_previewTargetUtc.HasValue)
+        {
+            targetUtc = _previewTargetUtc.Value;
+        }
+        else
+        {
+            var offset = TimeSpan.FromHours(_config.UtcOffsetHours);
+            var targetLocal = new DateTimeOffset(_config.TargetYear, 1, 1, 0, 0, 0, offset);
+            targetUtc = targetLocal.ToUniversalTime();
+        }
+
+        var secondsLeft = (int)Math.Ceiling((targetUtc - nowUtc).TotalSeconds);
+
+        var prevCountdown = _inCountdown;
+        var prevCelebration = _inCelebration;
+        var prevRemaining = _remainingSeconds;
+
+        if (secondsLeft > 0 && secondsLeft <= countdownWindow)
+        {
+            _inCountdown = true;
+            _inCelebration = false;
+            _remainingSeconds = secondsLeft;
+        }
+        else if (secondsLeft <= 0 && (nowUtc - targetUtc).TotalSeconds <= CelebrationDurationSeconds)
+        {
+            if (!_inCelebration)
+            {
+                _celebrationSoundTriggered = true;
+                PickBlessing();
+            }
+
+            _inCountdown = false;
+            _inCelebration = true;
+            _remainingSeconds = 0;
+        }
+        else
+        {
+            _inCountdown = false;
+            _inCelebration = false;
+            _remainingSeconds = Math.Max(0, secondsLeft);
+        }
+
+        return prevCountdown != _inCountdown
+            || prevCelebration != _inCelebration
+            || prevRemaining != _remainingSeconds;
+    }
+
+    private void PickBlessing()
+    {
+        if (_config?.Blessings is { Count: > 0 } blessings)
+        {
+            _currentBlessing = blessings[Random.Shared.Next(blessings.Count)];
+        }
+    }
+
+    private static string FormatCountdown(int totalSeconds)
+    {
+        var clamped = Math.Max(0, totalSeconds);
+        var ts = TimeSpan.FromSeconds(clamped);
+        return $"{(int)ts.TotalMinutes:D2}:{ts.Seconds:D2}";
+    }
+
+    private static bool HasQueryParam(string query, string key, string expectedValue)
+    {
+        if (string.IsNullOrEmpty(query)) return false;
+        var trimmed = query.StartsWith('?') ? query[1..] : query;
+        foreach (var pair in trimmed.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var idx = pair.IndexOf('=');
+            var k = idx >= 0 ? pair[..idx] : pair;
+            var v = idx >= 0 ? pair[(idx + 1)..] : string.Empty;
+            if (string.Equals(Uri.UnescapeDataString(k), key, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(Uri.UnescapeDataString(v), expectedValue, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        if (_fireworksStarted)
+        {
+            _fireworksStarted = false;
+            try
+            {
+                await JS.InvokeVoidAsync("nitkFestive.stopFireworks");
+            }
+            catch
+            {
+                // Ignore JSDisconnectedException / ObjectDisposedException
+            }
+        }
+    }
+
+    private sealed class SiteConfig
+    {
+        [JsonPropertyName("enabled")]
+        public bool Enabled { get; set; }
+
+        [JsonPropertyName("themeName")]
+        public string ThemeName { get; set; } = "New Year Countdown";
+
+        [JsonPropertyName("targetYear")]
+        public int TargetYear { get; set; } = 2027;
+
+        [JsonPropertyName("utcOffsetHours")]
+        public int UtcOffsetHours { get; set; } = 7;
+
+        [JsonPropertyName("showFireworks")]
+        public bool ShowFireworks { get; set; }
+
+        [JsonPropertyName("showWishesTicker")]
+        public bool ShowWishesTicker { get; set; }
+
+        [JsonPropertyName("countdownSeconds")]
+        public int CountdownSeconds { get; set; } = 30;
+
+        [JsonPropertyName("soundTriggerKey")]
+        public string? SoundTriggerKey { get; set; }
+
+        [JsonPropertyName("wishes")]
+        public List<string> Wishes { get; set; } = [];
+
+        [JsonPropertyName("blessings")]
+        public List<string> Blessings { get; set; } = [];
+    }
+}

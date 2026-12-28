@@ -148,6 +148,9 @@
     }
 </style>
 
+<FestiveOverlay />
+<SfxPad RoomCode="@RoomCode" IsScreenMode="true" />
+
 @if (!string.IsNullOrEmpty(_error))
 {
     <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
@@ -489,6 +492,8 @@
                     Scan QR with phone • @(_room?.ConnectedRemotesCount ?? 0) remote(s) connected
                 </MudText>
             </MudPaper>
+
+            <ReactionRail Class="mb-3" Style="height: 180px;" />
 
             <MudPaper Elevation="0" Class="pa-3 nk-side-card">
                 <MudText Typo="Typo.h6" Class="mb-2 karaoke-title" Style="color:#F8FAFC;">

@@ -219,6 +219,29 @@ public sealed class KaraokeHub(IRoomManager roomManager, RoomLibraryTracker libr
         return Task.CompletedTask;
     }
 
+    public async Task SendReaction(string roomCode, string stickerKey, string senderName)
+    {
+        roomManager.TouchRoom(roomCode);
+        var cleanKey = string.IsNullOrWhiteSpace(stickerKey) ? "heart" : stickerKey.Trim();
+        var cleanSender = string.IsNullOrWhiteSpace(senderName) ? "Guest" : senderName.Trim();
+        await Clients.Group(GroupName(roomCode)).OnReactionReceived(cleanKey, cleanSender);
+    }
+
+    public async Task TriggerSfx(string roomCode, string sfxKey, string senderName, double volumeScale)
+    {
+        roomManager.TouchRoom(roomCode);
+        var cleanKey = string.IsNullOrWhiteSpace(sfxKey) ? "applause" : sfxKey.Trim();
+        var cleanSender = string.IsNullOrWhiteSpace(senderName) ? "DJ" : senderName.Trim();
+        var clampedScale = Math.Clamp(volumeScale, 0.0, 1.5);
+        await Clients.Group(GroupName(roomCode)).OnSfxTriggered(cleanKey, cleanSender, clampedScale);
+    }
+
+    public async Task StopAllSfx(string roomCode)
+    {
+        roomManager.TouchRoom(roomCode);
+        await Clients.Group(GroupName(roomCode)).OnSfxStopped();
+    }
+
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         var result = await roomManager.HandleDisconnectAsync(Context.ConnectionId);

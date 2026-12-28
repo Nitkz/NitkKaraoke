@@ -2,8 +2,9 @@
 @using Microsoft.AspNetCore.SignalR.Client
 @implements IAsyncDisposable
 @inject NavigationManager Nav
+@inject LanguageService Lang
 
-<PageTitle>TV Pairing | Nitk Karaoke</PageTitle>
+<PageTitle>@Lang.T("TvPair.PageTitle")</PageTitle>
 
 <style>
     .nk-tv-stage {
@@ -66,31 +67,31 @@
         <div class="d-flex justify-center align-center gap-2 mb-3">
             <MudIcon Icon="@Icons.Material.Filled.Tv" Color="Color.Secondary" Size="Size.Large" />
             <MudText Typo="Typo.h4" Class="karaoke-title" Style="color: #F8FAFC; font-weight: 700;">
-                Pair This TV
+                @Lang.T("TvPair.Title")
             </MudText>
         </div>
 
         <MudText Typo="Typo.body1" Style="color: #94A3B8;" Class="mb-4">
-            Enter this 6-digit code from your phone or laptop to launch your karaoke room on this screen.
+            @Lang.T("TvPair.Subtitle")
         </MudText>
 
         <div class="d-flex justify-center mb-2">
             @if (_connectionState == HubConnectionState.Connected)
             {
                 <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Wifi">
-                    Waiting for room handoff
+                    @Lang.T("TvPair.StatusWaiting")
                 </MudChip>
             }
             else if (_connectionState == HubConnectionState.Reconnecting || _isConnecting)
             {
                 <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Sync">
-                    Connecting to pairing service...
+                    @Lang.T("TvPair.StatusConnecting")
                 </MudChip>
             }
             else
             {
                 <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.WifiOff">
-                    Disconnected
+                    @Lang.T("TvPair.StatusDisconnected")
                 </MudChip>
             }
         </div>
@@ -100,21 +101,21 @@
             {
                 <div class="nk-tv-code" aria-label="TV Pairing Code">@_pairingCode</div>
                 <MudText Typo="Typo.body2" Class="nk-tabular mt-3" Style="color: #94A3B8;">
-                    Expires in <strong style="color: #FBBF24;">@FormatRemaining(_remaining)</strong>
+                    @Lang.T("TvPair.ExpiresIn") <strong style="color: #FBBF24;">@FormatRemaining(_remaining)</strong>
                 </MudText>
             }
             else if (_isExpired)
             {
                 <div class="nk-tv-code" style="color: #FB7185; text-shadow: none;">------</div>
                 <MudText Typo="Typo.body2" Class="mt-3" Style="color: #FB7185; font-weight: 600;">
-                    Pairing code expired. Generate a new code to continue.
+                    @Lang.T("TvPair.ExpiredMessage")
                 </MudText>
             }
             else
             {
                 <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Large" Class="my-4" />
                 <MudText Typo="Typo.body2" Style="color: #94A3B8;">
-                    Generating pairing code...
+                    @Lang.T("TvPair.GeneratingCode")
                 </MudText>
             }
         </div>
@@ -134,7 +135,7 @@
                        Disabled="_isConnecting || _isRequestingCode"
                        OnClick="RequestNewCodeAsync"
                        Style="min-height: 48px; padding: 0 24px;">
-                Generate New Code
+                @Lang.T("TvPair.GenerateNewCode")
             </MudButton>
             <MudButton Variant="Variant.Outlined"
                        Color="Color.Secondary"
@@ -142,32 +143,32 @@
                        Href="/"
                        StartIcon="@Icons.Material.Filled.Home"
                        Style="min-height: 48px;">
-                Back Home
+                @Lang.T("TvPair.BackHome")
             </MudButton>
         </div>
 
         <MudGrid Spacing="2">
             <MudItem xs="12" sm="4">
                 <div class="nk-tv-step">
-                    <MudText Typo="Typo.subtitle2" Style="color: #22D3EE; font-weight: 600;">1. Open on Phone</MudText>
+                    <MudText Typo="Typo.subtitle2" Style="color: #22D3EE; font-weight: 600;">@Lang.T("TvPair.Step1Title")</MudText>
                     <MudText Typo="Typo.caption" Style="color: #94A3B8;">
-                        Open your karaoke room on a phone or laptop.
+                        @Lang.T("TvPair.Step1Desc")
                     </MudText>
                 </div>
             </MudItem>
             <MudItem xs="12" sm="4">
                 <div class="nk-tv-step">
-                    <MudText Typo="Typo.subtitle2" Style="color: #FF3B6B; font-weight: 600;">2. Tap Send to TV</MudText>
+                    <MudText Typo="Typo.subtitle2" Style="color: #FF3B6B; font-weight: 600;">@Lang.T("TvPair.Step2Title")</MudText>
                     <MudText Typo="Typo.caption" Style="color: #94A3B8;">
-                        Choose "Send to TV" and enter the 6-digit code above.
+                        @Lang.T("TvPair.Step2Desc")
                     </MudText>
                 </div>
             </MudItem>
             <MudItem xs="12" sm="4">
                 <div class="nk-tv-step">
-                    <MudText Typo="Typo.subtitle2" Style="color: #34D399; font-weight: 600;">3. Auto-Launch</MudText>
+                    <MudText Typo="Typo.subtitle2" Style="color: #34D399; font-weight: 600;">@Lang.T("TvPair.Step3Title")</MudText>
                     <MudText Typo="Typo.caption" Style="color: #94A3B8;">
-                        This TV switches into the karaoke screen automatically.
+                        @Lang.T("TvPair.Step3Desc")
                     </MudText>
                 </div>
             </MudItem>
@@ -189,6 +190,13 @@
     private bool _isExpired;
     private bool _disposed;
     private string? _errorMessage;
+
+    protected override void OnInitialized()
+    {
+        Lang.OnLanguageChanged += HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged() => InvokeAsync(StateHasChanged);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -258,7 +266,7 @@
         {
             _isConnecting = false;
             _connectionState = HubConnectionState.Disconnected;
-            _errorMessage = $"Unable to connect to TV pairing service: {ex.Message}";
+            _errorMessage = Lang.T("TvPair.ErrorConnect", ex.Message);
             await InvokeAsync(StateHasChanged);
         }
     }
@@ -267,7 +275,7 @@
     {
         if (_hubConnection is null || _hubConnection.State != HubConnectionState.Connected)
         {
-            _errorMessage = "Not connected to the pairing service. Please refresh or try again.";
+            _errorMessage = Lang.T("TvPair.ErrorNotConnected");
             await InvokeAsync(StateHasChanged);
             return;
         }
@@ -286,7 +294,7 @@
         }
         catch (Exception ex)
         {
-            _errorMessage = $"Could not generate pairing code: {ex.Message}";
+            _errorMessage = Lang.T("TvPair.ErrorGenerate", ex.Message);
         }
         finally
         {
@@ -338,6 +346,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        Lang.OnLanguageChanged -= HandleLanguageChanged;
 
         if (_countdownTimer is not null)
         {

@@ -71,6 +71,7 @@ builder.Services.AddScoped(sp =>
 });
 builder.Services.AddScoped<KaraokeClientService>();
 builder.Services.AddScoped<TasteProfileService>();
+builder.Services.AddScoped<LanguageService>();
 
 var app = builder.Build();
 
