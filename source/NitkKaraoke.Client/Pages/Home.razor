@@ -1,92 +1,762 @@
 @page "/"
+@using System.Text.Json
 @inject KaraokeClientService KaraokeClient
+@inject TasteProfileService TasteProfileService
+@inject HttpClient Http
 @inject NavigationManager Nav
 
 <PageTitle>Nitk Karaoke | YouTube Karaoke Room</PageTitle>
 
-<MudGrid Justify="Justify.Center" Spacing="4">
-    <MudItem xs="12" Class="text-center mb-2">
-        <MudText Typo="Typo.h3" Class="karaoke-title" Color="Color.Primary">Nitk Karaoke</MudText>
-        <MudText Typo="Typo.subtitle1" Color="Color.Secondary">
-            Open a room on your TV/PC, scan the QR code from any phone, and queue YouTube karaoke together.
-        </MudText>
-    </MudItem>
+<style>
+    .nk-home-stage {
+        position: relative;
+        padding-top: 8px;
+    }
 
-    <MudItem xs="12" md="5">
-        <MudCard Elevation="4" Class="pa-4">
-            <MudCardHeader>
-                <CardHeaderContent>
-                    <MudText Typo="Typo.h5" Class="karaoke-title">1. Open TV / PC Screen</MudText>
-                </CardHeaderContent>
-            </MudCardHeader>
-            <MudCardContent>
-                <MudTextField @bind-Value="_createPin"
-                              Label="Optional Room PIN"
-                              Placeholder="Leave blank for open room"
-                              Variant="Variant.Outlined"
-                              MaxLength="12"
-                              Class="mb-3" />
-                @if (!string.IsNullOrEmpty(_createError))
-                {
-                    <MudAlert Severity="Severity.Error" Class="mb-3">@_createError</MudAlert>
-                }
-                <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           FullWidth="true"
-                           Size="Size.Large"
-                           Disabled="_busy"
-                           StartIcon="@Icons.Material.Filled.Tv"
-                           OnClick="CreateRoomAsync">
-                    Create Karaoke Room
-                </MudButton>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
+    .nk-stage-glow {
+        position: fixed;
+        inset: 0 0 auto 0;
+        height: 360px;
+        pointer-events: none;
+        z-index: 0;
+        background:
+            radial-gradient(ellipse 55% 60% at 22% 0%, rgba(255, 59, 107, 0.12), transparent 70%),
+            radial-gradient(ellipse 55% 60% at 78% 0%, rgba(34, 211, 238, 0.12), transparent 70%);
+    }
 
-    <MudItem xs="12" md="5">
-        <MudCard Elevation="4" Class="pa-4">
-            <MudCardHeader>
-                <CardHeaderContent>
-                    <MudText Typo="Typo.h5" Class="karaoke-title">2. Join from Mobile Remote</MudText>
-                </CardHeaderContent>
-            </MudCardHeader>
-            <MudCardContent>
-                <MudTextField @bind-Value="_joinCode"
-                              Label="Room Code"
-                              Placeholder="e.g. AB12CD"
-                              Variant="Variant.Outlined"
-                              MaxLength="12"
-                              Class="mb-3" />
-                <MudTextField @bind-Value="_joinPin"
-                              Label="PIN (if locked)"
-                              Variant="Variant.Outlined"
-                              MaxLength="12"
-                              Class="mb-3" />
-                @if (!string.IsNullOrEmpty(_joinError))
-                {
-                    <MudAlert Severity="Severity.Error" Class="mb-3">@_joinError</MudAlert>
-                }
-                <MudButton Variant="Variant.Outlined"
-                           Color="Color.Secondary"
-                           FullWidth="true"
-                           Size="Size.Large"
-                           Disabled="_busy"
-                           StartIcon="@Icons.Material.Filled.QrCodeScanner"
-                           OnClick="JoinRoomAsync">
-                    Join Room Remote
-                </MudButton>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-</MudGrid>
+    .nk-stage-content {
+        position: relative;
+        z-index: 1;
+    }
+
+    .nk-glass-card {
+        background: #141928 !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 14px !important;
+        transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .nk-glass-card:hover {
+        border-color: rgba(255, 255, 255, 0.16) !important;
+    }
+
+    .nk-recent-card {
+        background: #141928;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 14px 16px;
+        transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .nk-recent-card:hover {
+        background: #1C2338;
+        border-color: rgba(34, 211, 238, 0.35);
+    }
+
+    .nk-room-code {
+        font-family: 'Kanit', sans-serif;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.08em;
+        color: #22D3EE;
+    }
+
+    .nk-wizard-step {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #94A3B8;
+        background: transparent;
+        transition: all 0.15s ease;
+    }
+
+    .nk-wizard-step.active {
+        color: #F8FAFC;
+        border-color: #FF3B6B;
+        background: rgba(255, 59, 107, 0.18);
+    }
+
+    .nk-wizard-step:focus-visible,
+    .nk-home-stage button:focus-visible,
+    .nk-home-stage a:focus-visible {
+        outline: 3px solid #22D3EE;
+        outline-offset: 2px;
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .nk-glass-card,
+        .nk-recent-card,
+        .nk-wizard-step {
+            transition: none !important;
+        }
+    }
+
+    body.rest .nk-stage-glow {
+        opacity: 0.35;
+    }
+</style>
+
+<div class="nk-home-stage">
+    <div class="nk-stage-glow" aria-hidden="true"></div>
+
+    <div class="nk-stage-content">
+        <MudGrid Justify="Justify.Center" Spacing="4">
+            <MudItem xs="12" Class="text-center mb-1">
+                <MudText Typo="Typo.h3" Class="karaoke-title" Style="color: #F8FAFC; font-weight: 700;">
+                    Nitk <span style="color: #FF3B6B;">Karaoke</span>
+                </MudText>
+                <MudText Typo="Typo.subtitle1" Style="color: #94A3B8; max-width: 640px; margin: 4px auto 0;">
+                    Open a stage on your TV or PC, scan the QR code from any phone, and queue YouTube karaoke together.
+                </MudText>
+            </MudItem>
+
+            @* 3-Step Optional Taste Profile Wizard *@
+            <MudItem xs="12" md="10">
+                <MudCard Elevation="0" Class="nk-glass-card pa-4">
+                    <div class="d-flex flex-wrap align-center justify-space-between gap-2">
+                        <div class="d-flex align-center gap-2 flex-wrap">
+                            <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Style="color: #FBBF24;" />
+                            <MudText Typo="Typo.subtitle1" Class="karaoke-title" Style="color: #F8FAFC; font-weight: 600;">
+                                Party Vibe &amp; Taste Profile
+                            </MudText>
+                            @if (_tasteProfile.HasPreferences)
+                            {
+                                <MudChip T="string" Size="Size.Small" Style="background: rgba(52, 211, 153, 0.16); color: #34D399;">
+                                    @_tasteProfile.Genres.Count genres · @_tasteProfile.Eras.Count eras · @_tasteProfile.Moods.Count moods
+                                </MudChip>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.caption" Style="color: #94A3B8;">
+                                    Optional — ranks curated playlists for your room
+                                </MudText>
+                            }
+                        </div>
+
+                        <div class="d-flex align-center gap-2 flex-wrap">
+                            <MudButton Variant="Variant.Text"
+                                       Size="Size.Small"
+                                       Style="color: #22D3EE;"
+                                       StartIcon="@(_wizardOpen ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.Tune)"
+                                       OnClick="@(() => _wizardOpen = !_wizardOpen)">
+                                @(_wizardOpen ? "Hide Wizard" : (_tasteProfile.HasPreferences ? "Edit Vibe" : "Customize Vibe (3 Steps)"))
+                            </MudButton>
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       Disabled="_busy"
+                                       StartIcon="@Icons.Material.Filled.FlashOn"
+                                       OnClick="SkipAndCreateRoomAsync">
+                                Skip &amp; Create Room Now
+                            </MudButton>
+                        </div>
+                    </div>
+
+                    <MudCollapse Expanded="_wizardOpen">
+                        <MudDivider Class="my-3" />
+
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            <button type="button"
+                                    class="nk-wizard-step @(_wizardStep == 0 ? "active" : "")"
+                                    @onclick="@(() => _wizardStep = 0)">
+                                <span>1. Genres</span>
+                                @if (_tasteProfile.Genres.Count > 0)
+                                {
+                                    <span style="color: #22D3EE;">(@_tasteProfile.Genres.Count)</span>
+                                }
+                            </button>
+                            <button type="button"
+                                    class="nk-wizard-step @(_wizardStep == 1 ? "active" : "")"
+                                    @onclick="@(() => _wizardStep = 1)">
+                                <span>2. Eras</span>
+                                @if (_tasteProfile.Eras.Count > 0)
+                                {
+                                    <span style="color: #22D3EE;">(@_tasteProfile.Eras.Count)</span>
+                                }
+                            </button>
+                            <button type="button"
+                                    class="nk-wizard-step @(_wizardStep == 2 ? "active" : "")"
+                                    @onclick="@(() => _wizardStep = 2)">
+                                <span>3. Moods</span>
+                                @if (_tasteProfile.Moods.Count > 0)
+                                {
+                                    <span style="color: #22D3EE;">(@_tasteProfile.Moods.Count)</span>
+                                }
+                            </button>
+                        </div>
+
+                        @if (_wizardStep == 0)
+                        {
+                            <MudText Typo="Typo.body2" Style="color: #94A3B8;" Class="mb-2">
+                                Pick your favorite karaoke genres:
+                            </MudText>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var genre in GenreOptions)
+                                {
+                                    var selected = _tasteProfile.Genres.Contains(genre, StringComparer.OrdinalIgnoreCase);
+                                    <MudChip T="string"
+                                             Variant="@(selected ? Variant.Filled : Variant.Outlined)"
+                                             Color="@(selected ? Color.Primary : Color.Default)"
+                                             OnClick="@(() => ToggleTasteOption(_tasteProfile.Genres, genre))">
+                                        @genre
+                                    </MudChip>
+                                }
+                            </div>
+                        }
+                        else if (_wizardStep == 1)
+                        {
+                            <MudText Typo="Typo.body2" Style="color: #94A3B8;" Class="mb-2">
+                                Which eras get everyone singing?
+                            </MudText>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var era in EraOptions)
+                                {
+                                    var selected = _tasteProfile.Eras.Contains(era, StringComparer.OrdinalIgnoreCase);
+                                    <MudChip T="string"
+                                             Variant="@(selected ? Variant.Filled : Variant.Outlined)"
+                                             Color="@(selected ? Color.Secondary : Color.Default)"
+                                             OnClick="@(() => ToggleTasteOption(_tasteProfile.Eras, era))">
+                                        @era
+                                    </MudChip>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body2" Style="color: #94A3B8;" Class="mb-2">
+                                Choose the mood for tonight:
+                            </MudText>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var mood in MoodOptions)
+                                {
+                                    var selected = _tasteProfile.Moods.Contains(mood, StringComparer.OrdinalIgnoreCase);
+                                    <MudChip T="string"
+                                             Variant="@(selected ? Variant.Filled : Variant.Outlined)"
+                                             Color="@(selected ? Color.Tertiary : Color.Default)"
+                                             OnClick="@(() => ToggleTasteOption(_tasteProfile.Moods, mood))">
+                                        @mood
+                                    </MudChip>
+                                }
+                            </div>
+                        }
+
+                        <div class="d-flex flex-wrap align-center justify-space-between gap-2 mt-4">
+                            <div class="d-flex gap-2">
+                                <MudButton Variant="Variant.Outlined"
+                                           Size="Size.Small"
+                                           Disabled="@(_wizardStep == 0)"
+                                           OnClick="@(() => _wizardStep = Math.Max(0, _wizardStep - 1))">
+                                    Back
+                                </MudButton>
+                                @if (_wizardStep < 2)
+                                {
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Secondary"
+                                               Size="Size.Small"
+                                               OnClick="@(() => _wizardStep = Math.Min(2, _wizardStep + 1))">
+                                        Next Step
+                                    </MudButton>
+                                }
+                                else
+                                {
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Success"
+                                               Size="Size.Small"
+                                               StartIcon="@Icons.Material.Filled.Check"
+                                               OnClick="SaveTasteProfileAsync">
+                                        Save &amp; Rank Playlists
+                                    </MudButton>
+                                }
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                @if (_tasteProfile.HasPreferences)
+                                {
+                                    <MudButton Variant="Variant.Text"
+                                               Size="Size.Small"
+                                               Color="Color.Error"
+                                               OnClick="ResetTasteProfileAsync">
+                                        Clear
+                                    </MudButton>
+                                }
+                                <MudButton Variant="Variant.Filled"
+                                           Color="Color.Primary"
+                                           Size="Size.Small"
+                                           Disabled="_busy"
+                                           OnClick="SkipAndCreateRoomAsync">
+                                    Skip &amp; Create Room Now
+                                </MudButton>
+                            </div>
+                        </div>
+                    </MudCollapse>
+                </MudCard>
+            </MudItem>
+
+            @* Card 1: Create TV / PC Room *@
+            <MudItem xs="12" md="5">
+                <MudCard Elevation="0" Class="nk-glass-card pa-4 h-100">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <div class="d-flex align-center gap-2">
+                                <MudIcon Icon="@Icons.Material.Filled.Tv" Style="color: #FF3B6B;" />
+                                <MudText Typo="Typo.h5" Class="karaoke-title" Style="color: #F8FAFC;">
+                                    1. Create TV / PC Room
+                                </MudText>
+                            </div>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+                    <MudCardContent>
+                        <MudTextField @bind-Value="_createLabel"
+                                      Label="Room Name (optional)"
+                                      Placeholder="e.g. Living Room TV"
+                                      Variant="Variant.Outlined"
+                                      MaxLength="32"
+                                      Class="mb-3" />
+
+                        <MudTextField @bind-Value="_createPin"
+                                      Label="Optional Host PIN"
+                                      Placeholder="Leave blank for open room"
+                                      Variant="Variant.Outlined"
+                                      MaxLength="12"
+                                      Class="mb-3" />
+
+                        @if (_playlists.Count > 0)
+                        {
+                            <MudSelect T="string"
+                                       @bind-Value="_selectedPlaylistId"
+                                       Label="Quick-Seed Playlist (optional)"
+                                       Variant="Variant.Outlined"
+                                       Class="mb-3"
+                                       Clearable="true">
+                                <MudSelectItem T="string" Value="@string.Empty">None (Start with empty queue)</MudSelectItem>
+                                @foreach (var pl in _playlists)
+                                {
+                                    <MudSelectItem T="string" Value="@pl.Id">
+                                        @if (pl.IsRecommended)
+                                        {
+                                            <span>★ @pl.Name (@pl.Tracks.Count songs — Recommended)</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@pl.Name (@pl.Tracks.Count songs)</span>
+                                        }
+                                    </MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+
+                        @if (!string.IsNullOrEmpty(_createError))
+                        {
+                            <MudAlert Severity="Severity.Error" Class="mb-3">@_createError</MudAlert>
+                        }
+
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   FullWidth="true"
+                                   Size="Size.Large"
+                                   Disabled="_busy"
+                                   StartIcon="@Icons.Material.Filled.Tv"
+                                   OnClick="CreateRoomAsync">
+                            @(_busy ? "Opening Stage..." : "Create Karaoke Room")
+                        </MudButton>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+
+            @* Card 2: Join from Mobile Remote *@
+            <MudItem xs="12" md="5">
+                <MudCard Elevation="0" Class="nk-glass-card pa-4 h-100">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <div class="d-flex align-center gap-2">
+                                <MudIcon Icon="@Icons.Material.Filled.QrCodeScanner" Style="color: #22D3EE;" />
+                                <MudText Typo="Typo.h5" Class="karaoke-title" Style="color: #F8FAFC;">
+                                    2. Join from Phone
+                                </MudText>
+                            </div>
+                        </CardHeaderContent>
+                    </MudCardHeader>
+                    <MudCardContent>
+                        <MudTextField @bind-Value="_joinCode"
+                                      Label="Room Code"
+                                      Placeholder="e.g. AB12CD"
+                                      Variant="Variant.Outlined"
+                                      MaxLength="12"
+                                      Class="mb-3" />
+                        <MudTextField @bind-Value="_joinPin"
+                                      Label="PIN (if locked)"
+                                      Variant="Variant.Outlined"
+                                      MaxLength="12"
+                                      Class="mb-3" />
+                        @if (!string.IsNullOrEmpty(_joinError))
+                        {
+                            <MudAlert Severity="Severity.Error" Class="mb-3">@_joinError</MudAlert>
+                        }
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Secondary"
+                                   FullWidth="true"
+                                   Size="Size.Large"
+                                   Disabled="_busy"
+                                   StartIcon="@Icons.Material.Filled.PhoneAndroid"
+                                   OnClick="JoinRoomAsync">
+                            Join Room Remote
+                        </MudButton>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+
+            @* Recent Rooms Strip (up to 5) *@
+            @if (_recentRooms.Count > 0)
+            {
+                <MudItem xs="12" md="10">
+                    <div class="d-flex align-center justify-space-between mb-2">
+                        <div class="d-flex align-center gap-2">
+                            <MudIcon Icon="@Icons.Material.Filled.History" Style="color: #22D3EE;" />
+                            <MudText Typo="Typo.h6" Class="karaoke-title" Style="color: #F8FAFC;">
+                                Recent Rooms
+                            </MudText>
+                        </div>
+                        <MudText Typo="Typo.caption" Style="color: #94A3B8;">
+                            Last @_recentRooms.Count visited on this device
+                        </MudText>
+                    </div>
+
+                    <MudGrid Spacing="2">
+                        @foreach (var room in _recentRooms)
+                        {
+                            <MudItem xs="12" sm="6" md="4">
+                                <div class="nk-recent-card d-flex flex-column justify-space-between h-100 gap-2">
+                                    <div class="d-flex align-start justify-space-between gap-2">
+                                        <div>
+                                            <div class="d-flex align-center gap-2">
+                                                <span class="nk-room-code" style="font-size: 1.25rem;">@room.RoomCode</span>
+                                                <MudChip T="string"
+                                                         Size="Size.Small"
+                                                         Variant="Variant.Outlined"
+                                                         Style="border-color: rgba(255,255,255,0.16); color: #94A3B8; height: 22px;">
+                                                    @room.Role
+                                                </MudChip>
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(room.Label))
+                                            {
+                                                <MudText Typo="Typo.body2" Style="color: #F8FAFC; font-weight: 500;">
+                                                    @room.Label
+                                                </MudText>
+                                            }
+                                            <MudText Typo="Typo.caption" Style="color: #94A3B8;">
+                                                @FormatRelativeTime(room.LastVisitedUtc)
+                                            </MudText>
+                                        </div>
+
+                                        <MudIconButton Icon="@Icons.Material.Filled.Close"
+                                                       Size="Size.Small"
+                                                       aria-label="@($"Remove {room.RoomCode}")"
+                                                       Style="color: #94A3B8;"
+                                                       OnClick="@(() => RemoveRecentRoomAsync(room.RoomCode))" />
+                                    </div>
+
+                                    <div class="d-flex gap-2 mt-1">
+                                        <MudButton Variant="Variant.Filled"
+                                                   Color="Color.Primary"
+                                                   Size="Size.Small"
+                                                   FullWidth="true"
+                                                   StartIcon="@Icons.Material.Filled.Tv"
+                                                   OnClick="@(() => OpenRecentRoomAsync(room, "Screen"))">
+                                            Open Screen
+                                        </MudButton>
+                                        <MudButton Variant="Variant.Outlined"
+                                                   Color="Color.Secondary"
+                                                   Size="Size.Small"
+                                                   FullWidth="true"
+                                                   StartIcon="@Icons.Material.Filled.PhoneAndroid"
+                                                   OnClick="@(() => OpenRecentRoomAsync(room, "Remote"))">
+                                            Open Remote
+                                        </MudButton>
+                                    </div>
+                                </div>
+                            </MudItem>
+                        }
+                    </MudGrid>
+                </MudItem>
+            }
+        </MudGrid>
+    </div>
+</div>
 
 @code {
+    private static readonly string[] GenreOptions =
+    [
+        "Thai Hits", "Luk Thung", "Pop", "Rock", "90s/2000s", "Ballad", "Acoustic", "K-Pop / Inter"
+    ];
+
+    private static readonly string[] EraOptions =
+    [
+        "80s Classics", "90s Nostalgia", "2000s", "2010s", "Latest Hits"
+    ];
+
+    private static readonly string[] MoodOptions =
+    [
+        "Party / Upbeat", "Sing-Along", "Chill / Acoustic", "Heartbreak / Ballad", "Duet"
+    ];
+
+    private string? _createLabel;
     private string? _createPin;
     private string? _createError;
     private string _joinCode = string.Empty;
     private string? _joinPin;
     private string? _joinError;
     private bool _busy;
+
+    private bool _wizardOpen;
+    private int _wizardStep;
+    private TasteProfile _tasteProfile = new();
+    private List<RecentRoomEntry> _recentRooms = [];
+    private List<CuratedPlaylistOption> _playlists = [];
+    private string _selectedPlaylistId = string.Empty;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _recentRooms = await TasteProfileService.GetRecentRoomsAsync();
+        _tasteProfile = await TasteProfileService.GetTasteProfileAsync() ?? new TasteProfile();
+        await LoadPlaylistsAsync();
+        RankPlaylists();
+        StateHasChanged();
+    }
+
+    private async Task LoadPlaylistsAsync()
+    {
+        var loaded = new List<CuratedPlaylistOption>();
+
+        try
+        {
+            using var resp = await Http.GetAsync("/api/playlists");
+            if (resp.IsSuccessStatusCode)
+            {
+                await using var stream = await resp.Content.ReadAsStreamAsync();
+                using var doc = await JsonDocument.ParseAsync(stream);
+                loaded = ParsePlaylistsPayload(doc.RootElement);
+            }
+        }
+        catch
+        {
+            // Fall back to /api/catalog below
+        }
+
+        if (loaded.Count == 0)
+        {
+            try
+            {
+                var tracks = await Http.GetFromJsonAsync<List<CatalogTrack>>("/api/catalog") ?? [];
+                loaded = tracks
+                    .GroupBy(t => string.IsNullOrWhiteSpace(t.Category) ? "Curated Mix" : t.Category.Trim())
+                    .Select(g => new CuratedPlaylistOption
+                    {
+                        Id = g.Key.ToLowerInvariant().Replace(' ', '-'),
+                        Name = g.Key,
+                        Category = g.Key,
+                        Tracks = g.ToList()
+                    })
+                    .ToList();
+            }
+            catch
+            {
+                // Catalog unavailable; keep empty list
+            }
+        }
+
+        _playlists = loaded;
+    }
+
+    private static List<CuratedPlaylistOption> ParsePlaylistsPayload(JsonElement root)
+    {
+        var array = root;
+        if (root.ValueKind == JsonValueKind.Object)
+        {
+            if (root.TryGetProperty("playlists", out var inner) && inner.ValueKind == JsonValueKind.Array)
+            {
+                array = inner;
+            }
+            else if (root.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+            {
+                array = items;
+            }
+        }
+
+        if (array.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        var result = new List<CuratedPlaylistOption>();
+        foreach (var el in array.EnumerateArray())
+        {
+            if (el.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var name = GetStringProp(el, "name") ?? GetStringProp(el, "title") ?? GetStringProp(el, "category") ?? "Playlist";
+            var id = GetStringProp(el, "id") ?? name.ToLowerInvariant().Replace(' ', '-');
+            var category = GetStringProp(el, "category") ?? name;
+            var tags = GetStringArrayProp(el, "tags");
+            var tracks = new List<CatalogTrack>();
+
+            if (el.TryGetProperty("tracks", out var tracksEl) && tracksEl.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var t in tracksEl.EnumerateArray())
+                {
+                    var videoId = GetStringProp(t, "youTubeVideoId") ?? GetStringProp(t, "youtubeVideoId") ?? GetStringProp(t, "videoId");
+                    if (string.IsNullOrWhiteSpace(videoId))
+                    {
+                        continue;
+                    }
+
+                    tracks.Add(new CatalogTrack
+                    {
+                        YouTubeVideoId = videoId,
+                        Title = GetStringProp(t, "title") ?? videoId,
+                        Artist = GetStringProp(t, "artist") ?? string.Empty,
+                        Category = GetStringProp(t, "category") ?? category
+                    });
+                }
+            }
+
+            if (tracks.Count > 0)
+            {
+                result.Add(new CuratedPlaylistOption
+                {
+                    Id = id,
+                    Name = name,
+                    Category = category,
+                    Tags = tags,
+                    Tracks = tracks
+                });
+            }
+        }
+
+        return result;
+    }
+
+    private static string? GetStringProp(JsonElement obj, string name)
+    {
+        foreach (var prop in obj.EnumerateObject())
+        {
+            if (string.Equals(prop.Name, name, StringComparison.OrdinalIgnoreCase) &&
+                prop.Value.ValueKind == JsonValueKind.String)
+            {
+                return prop.Value.GetString();
+            }
+        }
+        return null;
+    }
+
+    private static List<string> GetStringArrayProp(JsonElement obj, string name)
+    {
+        foreach (var prop in obj.EnumerateObject())
+        {
+            if (string.Equals(prop.Name, name, StringComparison.OrdinalIgnoreCase) &&
+                prop.Value.ValueKind == JsonValueKind.Array)
+            {
+                return prop.Value.EnumerateArray()
+                    .Where(x => x.ValueKind == JsonValueKind.String)
+                    .Select(x => x.GetString()!)
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .ToList();
+            }
+        }
+        return [];
+    }
+
+    private void RankPlaylists()
+    {
+        if (_playlists.Count == 0)
+        {
+            return;
+        }
+
+        var preferences = _tasteProfile.Genres
+            .Concat(_tasteProfile.Eras)
+            .Concat(_tasteProfile.Moods)
+            .SelectMany(p => p.Split(['/', ' '], StringSplitOptions.RemoveEmptyEntries))
+            .Where(t => t.Length >= 2)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var pl in _playlists)
+        {
+            if (preferences.Count == 0)
+            {
+                pl.MatchScore = 0;
+                continue;
+            }
+
+            var haystack = string.Join(' ', new[]
+            {
+                pl.Name,
+                pl.Category,
+                string.Join(' ', pl.Tags),
+                string.Join(' ', pl.Tracks.Select(t => $"{t.Category} {t.Title}"))
+            });
+
+            pl.MatchScore = preferences.Count(token =>
+                haystack.Contains(token, StringComparison.OrdinalIgnoreCase));
+        }
+
+        _playlists = _playlists
+            .OrderByDescending(p => p.MatchScore)
+            .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (string.IsNullOrEmpty(_selectedPlaylistId) && _playlists.FirstOrDefault()?.IsRecommended == true)
+        {
+            _selectedPlaylistId = _playlists[0].Id;
+        }
+    }
+
+    private static void ToggleTasteOption(List<string> list, string option)
+    {
+        var idx = list.FindIndex(x => string.Equals(x, option, StringComparison.OrdinalIgnoreCase));
+        if (idx >= 0)
+        {
+            list.RemoveAt(idx);
+        }
+        else
+        {
+            list.Add(option);
+        }
+    }
+
+    private async Task SaveTasteProfileAsync()
+    {
+        await TasteProfileService.SaveTasteProfileAsync(_tasteProfile);
+        RankPlaylists();
+        _wizardOpen = false;
+    }
+
+    private async Task ResetTasteProfileAsync()
+    {
+        _tasteProfile = new TasteProfile();
+        await TasteProfileService.ClearTasteProfileAsync();
+        RankPlaylists();
+        _selectedPlaylistId = string.Empty;
+    }
+
+    private async Task SkipAndCreateRoomAsync()
+    {
+        _wizardOpen = false;
+        await CreateRoomAsync();
+    }
 
     private async Task CreateRoomAsync()
     {
@@ -97,7 +767,35 @@
             var res = await KaraokeClient.CreateRoomAsync(_createPin);
             if (res.Success && res.Room is not null)
             {
-                Nav.NavigateTo($"/screen/{res.Room.RoomCode}");
+                var roomCode = res.Room.RoomCode;
+                _recentRooms = await TasteProfileService.AddOrUpdateRecentRoomAsync(roomCode, "Screen", _createLabel);
+
+                if (!string.IsNullOrWhiteSpace(_selectedPlaylistId))
+                {
+                    var playlist = _playlists.FirstOrDefault(p => p.Id == _selectedPlaylistId);
+                    if (playlist is not null)
+                    {
+                        foreach (var track in playlist.Tracks)
+                        {
+                            try
+                            {
+                                await KaraokeClient.EnqueueSongAsync(new EnqueueSongRequest
+                                {
+                                    RoomCode = roomCode,
+                                    YouTubeInput = track.YouTubeVideoId,
+                                    Title = track.Title,
+                                    RequestedBy = "Quick-Seed"
+                                });
+                            }
+                            catch
+                            {
+                                // Continue seeding remaining tracks if one fails
+                            }
+                        }
+                    }
+                }
+
+                Nav.NavigateTo($"/screen/{roomCode}");
             }
             else
             {
@@ -136,6 +834,7 @@
 
             if (res.Success)
             {
+                _recentRooms = await TasteProfileService.AddOrUpdateRecentRoomAsync(code, "Remote");
                 var query = string.IsNullOrWhiteSpace(_joinPin) ? string.Empty : $"?pin={Uri.EscapeDataString(_joinPin.Trim())}";
                 Nav.NavigateTo($"/remote/{code}{query}");
             }
@@ -152,5 +851,39 @@
         {
             _busy = false;
         }
+    }
+
+    private async Task OpenRecentRoomAsync(RecentRoomEntry room, string targetRole)
+    {
+        _recentRooms = await TasteProfileService.AddOrUpdateRecentRoomAsync(room.RoomCode, targetRole, room.Label);
+        var route = string.Equals(targetRole, "Screen", StringComparison.OrdinalIgnoreCase)
+            ? $"/screen/{room.RoomCode}"
+            : $"/remote/{room.RoomCode}";
+        Nav.NavigateTo(route);
+    }
+
+    private async Task RemoveRecentRoomAsync(string roomCode)
+    {
+        _recentRooms = await TasteProfileService.RemoveRecentRoomAsync(roomCode);
+    }
+
+    private static string FormatRelativeTime(DateTime utc)
+    {
+        var elapsed = DateTime.UtcNow - utc;
+        if (elapsed.TotalMinutes < 1) return "Just now";
+        if (elapsed.TotalMinutes < 60) return $"{(int)elapsed.TotalMinutes}m ago";
+        if (elapsed.TotalHours < 24) return $"{(int)elapsed.TotalHours}h ago";
+        return $"{(int)elapsed.TotalDays}d ago";
+    }
+
+    private sealed class CuratedPlaylistOption
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public List<string> Tags { get; set; } = [];
+        public List<CatalogTrack> Tracks { get; set; } = [];
+        public int MatchScore { get; set; }
+        public bool IsRecommended => MatchScore > 0;
     }
 }

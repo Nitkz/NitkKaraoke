@@ -103,4 +103,29 @@ public class CatalogTrack
     public string Title { get; set; } = string.Empty;
     public string Artist { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
+    public int DurationSeconds { get; set; }
+}
+
+/// <summary>
+/// A curated multi-track karaoke playlist grouped by genre or theme.
+/// </summary>
+public class CuratedPlaylist
+{
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public List<CatalogTrack> Tracks { get; set; } = [];
+}
+
+/// <summary>
+/// Request payload to enqueue multiple catalog tracks in a single batch operation.
+/// </summary>
+public class EnqueueBatchRequest
+{
+    public string RoomCode { get; set; } = string.Empty;
+    public List<CatalogTrack> Tracks { get; set; } = [];
+    public string? RequestedBy { get; set; }
+    public bool Shuffle { get; set; }
+    public int? MaxCount { get; set; }
 }

@@ -1,0 +1,352 @@
+[
+  {
+    "id": "thai-hits",
+    "name": "Thai Hits",
+    "description": "Popular modern Thai karaoke favorites for every crowd.",
+    "category": "Thai Hits",
+    "tracks": [
+      {
+        "youTubeVideoId": "g8J2mK9pL1x",
+        "title": "โต๊ะริม (Melt) (Karaoke)",
+        "artist": "Nont Tanont",
+        "category": "Thai Hits",
+        "durationSeconds": 248
+      },
+      {
+        "youTubeVideoId": "vN4qR7tY2wZ",
+        "title": "พิง (Karaoke)",
+        "artist": "Nont Tanont",
+        "category": "Thai Hits",
+        "durationSeconds": 235
+      },
+      {
+        "youTubeVideoId": "mK8pL3xV9bN",
+        "title": "ซ่อนกลิ่น (Karaoke)",
+        "artist": "Palmy",
+        "category": "Thai Hits",
+        "durationSeconds": 262
+      },
+      {
+        "youTubeVideoId": "qW2eR5tY8uI",
+        "title": "นะหน้าทอง (Karaoke)",
+        "artist": "Joey Phuwasit",
+        "category": "Thai Hits",
+        "durationSeconds": 240
+      },
+      {
+        "youTubeVideoId": "zX9cV4bN7mK",
+        "title": "วัดปะหล่ะ? (TEST ME) (Karaoke)",
+        "artist": "4EVE",
+        "category": "Thai Hits",
+        "durationSeconds": 212
+      },
+      {
+        "youTubeVideoId": "pL6oI3uY9tR",
+        "title": "ถ้าเราเจอกันอีก (Until Then) (Karaoke)",
+        "artist": "Tilly Birds",
+        "category": "Thai Hits",
+        "durationSeconds": 274
+      }
+    ]
+  },
+  {
+    "id": "luk-thung",
+    "name": "Luk Thung",
+    "description": "High-energy Luk Thung & Mor Lam sing-alongs.",
+    "category": "Luk Thung",
+    "tracks": [
+      {
+        "youTubeVideoId": "aS4dF7gH2jK",
+        "title": "รักควรมีสองคน (Karaoke)",
+        "artist": "พร จันทพร & เนย ภัสวรรณ",
+        "category": "Luk Thung",
+        "durationSeconds": 256
+      },
+      {
+        "youTubeVideoId": "lK9jH6gF3dS",
+        "title": "ขอใจเธอแลกเบอร์โทร (Karaoke)",
+        "artist": "หญิงลี ศรีจุมพล",
+        "category": "Luk Thung",
+        "durationSeconds": 242
+      },
+      {
+        "youTubeVideoId": "wE5rT8yU1iO",
+        "title": "ไสว่าสิบ่ถิ่มกัน (Karaoke)",
+        "artist": "ก้อง ห้วยไร่",
+        "category": "Luk Thung",
+        "durationSeconds": 265
+      },
+      {
+        "youTubeVideoId": "cV2bN5mK8jH",
+        "title": "คู่คอง (Karaoke)",
+        "artist": "ก้อง ห้วยไร่",
+        "category": "Luk Thung",
+        "durationSeconds": 251
+      },
+      {
+        "youTubeVideoId": "rT7yU4iO1pA",
+        "title": "ผู้สาวขาเลาะ (Karaoke)",
+        "artist": "ลำไย ไหทองคำ",
+        "category": "Luk Thung",
+        "durationSeconds": 229
+      },
+      {
+        "youTubeVideoId": "nM3bV6cX9zL",
+        "title": "เต่างอย (Karaoke)",
+        "artist": "จินตหรา พูนลาภ",
+        "category": "Luk Thung",
+        "durationSeconds": 238
+      }
+    ]
+  },
+  {
+    "id": "90s-2000s",
+    "name": "90s/2000s",
+    "description": "Throwback anthems from the golden 90s and 2000s era.",
+    "category": "90s/2000s",
+    "tracks": [
+      {
+        "youTubeVideoId": "4fndeDfaWCg",
+        "title": "I Want It That Way (Karaoke)",
+        "artist": "Backstreet Boys",
+        "category": "90s/2000s",
+        "durationSeconds": 213
+      },
+      {
+        "youTubeVideoId": "C-u5WLJ9Yk4",
+        "title": "...Baby One More Time (Karaoke)",
+        "artist": "Britney Spears",
+        "category": "90s/2000s",
+        "durationSeconds": 211
+      },
+      {
+        "youTubeVideoId": "6Ejga4kJUts",
+        "title": "Zombie (Karaoke)",
+        "artist": "The Cranberries",
+        "category": "90s/2000s",
+        "durationSeconds": 306
+      },
+      {
+        "youTubeVideoId": "hTWKbfoikeg",
+        "title": "Smells Like Teen Spirit (Karaoke)",
+        "artist": "Nirvana",
+        "category": "90s/2000s",
+        "durationSeconds": 278
+      },
+      {
+        "youTubeVideoId": "dQw4w9WgXcQ",
+        "title": "Never Gonna Give You Up (Karaoke)",
+        "artist": "Rick Astley",
+        "category": "90s/2000s",
+        "durationSeconds": 213
+      },
+      {
+        "youTubeVideoId": "fJ9rUzIMcZQ",
+        "title": "Bohemian Rhapsody (Karaoke)",
+        "artist": "Queen",
+        "category": "90s/2000s",
+        "durationSeconds": 355
+      }
+    ]
+  },
+  {
+    "id": "rock",
+    "name": "Rock",
+    "description": "Classic and alternative rock powerhouses.",
+    "category": "Rock",
+    "tracks": [
+      {
+        "youTubeVideoId": "1w7OgIMMRc4",
+        "title": "Sweet Child O' Mine (Karaoke)",
+        "artist": "Guns N' Roses",
+        "category": "Rock",
+        "durationSeconds": 302
+      },
+      {
+        "youTubeVideoId": "lDK9QqIzhwk",
+        "title": "Livin' On A Prayer (Karaoke)",
+        "artist": "Bon Jovi",
+        "category": "Rock",
+        "durationSeconds": 249
+      },
+      {
+        "youTubeVideoId": "eVTXPUF4Oz4",
+        "title": "In The End (Karaoke)",
+        "artist": "Linkin Park",
+        "category": "Rock",
+        "durationSeconds": 216
+      },
+      {
+        "youTubeVideoId": "kXYiU_JCYtU",
+        "title": "Numb (Karaoke)",
+        "artist": "Linkin Park",
+        "category": "Rock",
+        "durationSeconds": 187
+      },
+      {
+        "youTubeVideoId": "btPJPFnesV4",
+        "title": "Eye of the Tiger (Karaoke)",
+        "artist": "Survivor",
+        "category": "Rock",
+        "durationSeconds": 245
+      },
+      {
+        "youTubeVideoId": "v2AC41dglnM",
+        "title": "Thunderstruck (Karaoke)",
+        "artist": "AC/DC",
+        "category": "Rock",
+        "durationSeconds": 292
+      }
+    ]
+  },
+  {
+    "id": "pop",
+    "name": "Pop",
+    "description": "Chart-topping international pop hits.",
+    "category": "Pop",
+    "tracks": [
+      {
+        "youTubeVideoId": "kJQP7kiw5Fk",
+        "title": "Despacito (Karaoke)",
+        "artist": "Luis Fonsi",
+        "category": "Pop",
+        "durationSeconds": 229
+      },
+      {
+        "youTubeVideoId": "JGwWNGJdvx8",
+        "title": "Shape of You (Karaoke)",
+        "artist": "Ed Sheeran",
+        "category": "Pop",
+        "durationSeconds": 234
+      },
+      {
+        "youTubeVideoId": "hT_nvWreIhg",
+        "title": "Counting Stars (Karaoke)",
+        "artist": "OneRepublic",
+        "category": "Pop",
+        "durationSeconds": 257
+      },
+      {
+        "youTubeVideoId": "YQHsXMglC9A",
+        "title": "Hello (Karaoke)",
+        "artist": "Adele",
+        "category": "Pop",
+        "durationSeconds": 295
+      },
+      {
+        "youTubeVideoId": "OPf0YbXqDm0",
+        "title": "Uptown Funk (Karaoke)",
+        "artist": "Mark Ronson ft. Bruno Mars",
+        "category": "Pop",
+        "durationSeconds": 270
+      },
+      {
+        "youTubeVideoId": "09R8_2nJtjg",
+        "title": "Sugar (Karaoke)",
+        "artist": "Maroon 5",
+        "category": "Pop",
+        "durationSeconds": 235
+      }
+    ]
+  },
+  {
+    "id": "acoustic",
+    "name": "Acoustic",
+    "description": "Chill, stripped-back ballads and acoustic sing-alongs.",
+    "category": "Acoustic",
+    "tracks": [
+      {
+        "youTubeVideoId": "2Vv-BfVoq4g",
+        "title": "Perfect (Karaoke)",
+        "artist": "Ed Sheeran",
+        "category": "Acoustic",
+        "durationSeconds": 263
+      },
+      {
+        "youTubeVideoId": "450p7goxZqg",
+        "title": "All of Me (Karaoke)",
+        "artist": "John Legend",
+        "category": "Acoustic",
+        "durationSeconds": 269
+      },
+      {
+        "youTubeVideoId": "lp-EO5I60KA",
+        "title": "Thinking Out Loud (Karaoke)",
+        "artist": "Ed Sheeran",
+        "category": "Acoustic",
+        "durationSeconds": 281
+      },
+      {
+        "youTubeVideoId": "RBumgq5yVrA",
+        "title": "Let Her Go (Karaoke)",
+        "artist": "Passenger",
+        "category": "Acoustic",
+        "durationSeconds": 252
+      },
+      {
+        "youTubeVideoId": "rtOvBOyX00k",
+        "title": "A Thousand Years (Karaoke)",
+        "artist": "Christina Perri",
+        "category": "Acoustic",
+        "durationSeconds": 285
+      },
+      {
+        "youTubeVideoId": "EkHTsc9PU2A",
+        "title": "I'm Yours (Karaoke)",
+        "artist": "Jason Mraz",
+        "category": "Acoustic",
+        "durationSeconds": 242
+      }
+    ]
+  },
+  {
+    "id": "kpop-inter",
+    "name": "K-Pop/Inter",
+    "description": "Global K-Pop bangers and international party tracks.",
+    "category": "K-Pop/Inter",
+    "tracks": [
+      {
+        "youTubeVideoId": "gdZLi9oWNZg",
+        "title": "Dynamite (Karaoke)",
+        "artist": "BTS",
+        "category": "K-Pop/Inter",
+        "durationSeconds": 199
+      },
+      {
+        "youTubeVideoId": "WMweEpGlu_U",
+        "title": "Butter (Karaoke)",
+        "artist": "BTS",
+        "category": "K-Pop/Inter",
+        "durationSeconds": 165
+      },
+      {
+        "youTubeVideoId": "2S24-y0Ij3Y",
+        "title": "Kill This Love (Karaoke)",
+        "artist": "BLACKPINK",
+        "category": "K-Pop/Inter",
+        "durationSeconds": 191
+      },
+      {
+        "youTubeVideoId": "IHNzOHi8sJs",
+        "title": "DDU-DU DDU-DU (Karaoke)",
+        "artist": "BLACKPINK",
+        "category": "K-Pop/Inter",
+        "durationSeconds": 211
+      },
+      {
+        "youTubeVideoId": "kTJczUoc26U",
+        "title": "STAY (Karaoke)",
+        "artist": "The Kid LAROI & Justin Bieber",
+        "category": "K-Pop/Inter",
+        "durationSeconds": 141
+      },
+      {
+        "youTubeVideoId": "9bZkp7q19f0",
+        "title": "Gangnam Style (Karaoke)",
+        "artist": "PSY",
+        "category": "K-Pop/Inter",
+        "durationSeconds": 219
+      }
+    ]
+  }
+]

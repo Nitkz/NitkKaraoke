@@ -1,0 +1,20 @@
+{
+  "name": "NitkKaraoke",
+  "short_name": "NitkKaraoke",
+  "description": "Party-ready YouTube Karaoke with TV Screen and Mobile Remote.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B0E17",
+  "theme_color": "#0B0E17",
+  "categories": ["entertainment", "music"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230B0E17'/%3E%3Ccircle cx='256' cy='196' r='76' fill='%23FF3B6B'/%3E%3Crect x='232' y='264' width='48' height='120' rx='24' fill='%2322D3EE'/%3E%3Crect x='184' y='372' width='144' height='28' rx='14' fill='%2322D3EE'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

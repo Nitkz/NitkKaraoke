@@ -33,6 +33,7 @@ builder.Services.AddHttpClient("youtube-oembed", client =>
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 builder.Services.AddSingleton<YouTubeMetaService>();
+builder.Services.AddSingleton<CatalogService>();
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -54,6 +55,7 @@ builder.Services.AddScoped(sp =>
     return new HttpClient { BaseAddress = new Uri(nav.BaseUri) };
 });
 builder.Services.AddScoped<KaraokeClientService>();
+builder.Services.AddScoped<TasteProfileService>();
 
 var app = builder.Build();
 
@@ -76,7 +78,13 @@ app.MapStaticAssets();
 
 app.MapHealthChecks("/health");
 
-app.MapGet("/api/catalog", () => Results.Ok(CatalogService.GetCuratedTracks()))
+app.MapGet("/api/catalog", async (CatalogService catalogService, CancellationToken ct) =>
+    Results.Ok(await catalogService.GetCatalogAsync(ct)))
+    .CacheOutput(policy => policy.Expire(TimeSpan.FromMinutes(30)))
+    .RequireRateLimiting("api");
+
+app.MapGet("/api/playlists", async (CatalogService catalogService, CancellationToken ct) =>
+    Results.Ok(await catalogService.GetPlaylistsAsync(ct)))
     .CacheOutput(policy => policy.Expire(TimeSpan.FromMinutes(30)))
     .RequireRateLimiting("api");
 

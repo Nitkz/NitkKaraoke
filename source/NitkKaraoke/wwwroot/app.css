@@ -1,14 +1,37 @@
-html, body.karaoke-body {
+:root {
+    --nk-bg: #0B0E17;
+    --nk-surface: #141928;
+    --nk-surface-hover: #1C2338;
+    --nk-appbar: #0F1322;
+    --nk-border: rgba(255, 255, 255, 0.08);
+    --nk-primary: #FF3B6B;
+    --nk-secondary: #22D3EE;
+    --nk-amber: #FBBF24;
+    --nk-success: #34D399;
+    --nk-danger: #FB7185;
+    --nk-text-primary: #F8FAFC;
+    --nk-text-secondary: #94A3B8;
+}
+
+html,
+body.karaoke-body {
     margin: 0;
     padding: 0;
-    background-color: #0f121d;
-    color: #f3f5fa;
+    background-color: var(--nk-bg);
+    color: var(--nk-text-primary);
     font-family: 'Bai Jamjuree', sans-serif;
     min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .karaoke-title {
     font-family: 'Mitr', sans-serif;
+}
+
+.nk-tabular,
+.karaoke-timer {
+    font-family: 'Kanit', sans-serif;
+    font-variant-numeric: tabular-nums;
 }
 
 .yt-player-frame {
@@ -17,4 +40,57 @@ html, body.karaoke-body {
     background: #000;
     border-radius: 12px;
     overflow: hidden;
+}
+
+/* TV D-pad & keyboard accessibility focus ring */
+:focus-visible {
+    outline: 3px solid var(--nk-secondary);
+    outline-offset: 2px;
+}
+
+/* Standalone PWA mobile polish */
+@media (display-mode: standalone) {
+    html,
+    body.karaoke-body {
+        overscroll-behavior-y: contain;
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+    }
+
+    button,
+    a,
+    [role="button"] {
+        touch-action: manipulation;
+    }
+}
+
+/* Rest Mode & Reduced Motion: pause decorative animations to save power */
+body.rest *,
+body.rest *::before,
+body.rest *::after,
+body.rest-deep *,
+body.rest-deep *::before,
+body.rest-deep *::after {
+    animation-play-state: paused !important;
+}
+
+body.rest .nk-ambient-glow,
+body.rest .nk-particle,
+body.rest-deep .nk-ambient-glow,
+body.rest-deep .nk-particle {
+    opacity: 0.15;
+    transition: opacity 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

@@ -6,108 +6,494 @@
 
 <PageTitle>Room @RoomCode | Nitk Karaoke Screen</PageTitle>
 
+<style>
+    .nk-tabular {
+        font-family: 'Kanit', sans-serif;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .nk-screen-ticker {
+        background: #0F1322;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 10px 16px;
+        margin-bottom: 12px;
+    }
+
+    .nk-player-shell {
+        background: #141928;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 12px;
+    }
+
+    .nk-transport-dock {
+        background: #0F1322;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-top: 12px;
+    }
+
+    .nk-side-card {
+        background: #141928;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+    }
+
+    .nk-qr-quiet {
+        background: #FFFFFF;
+        padding: 8px;
+        border-radius: 10px;
+        display: inline-block;
+    }
+
+    .nk-seek-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        outline: none;
+        cursor: pointer;
+    }
+
+    .nk-seek-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #FF3B6B;
+        border: 2px solid #F8FAFC;
+        box-shadow: 0 0 10px rgba(255, 59, 107, 0.65);
+        cursor: pointer;
+    }
+
+    .nk-seek-slider::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #FF3B6B;
+        border: 2px solid #F8FAFC;
+        box-shadow: 0 0 10px rgba(255, 59, 107, 0.65);
+        cursor: pointer;
+    }
+
+    .nk-vol-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 84px;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        outline: none;
+        cursor: pointer;
+    }
+
+    .nk-vol-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #22D3EE;
+        cursor: pointer;
+    }
+
+    .nk-overlay-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(11, 14, 23, 0.86);
+        backdrop-filter: blur(8px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 1.5rem;
+        z-index: 30;
+    }
+
+    .nk-tap-start-btn {
+        background: linear-gradient(135deg, #FF3B6B 0%, #E11D48 100%);
+        color: #F8FAFC;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        border-radius: 999px;
+        padding: 14px 30px;
+        font-family: 'Mitr', sans-serif;
+        font-size: 1.15rem;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 0 28px rgba(255, 59, 107, 0.55);
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        transition: transform 0.15s ease;
+    }
+
+    .nk-tap-start-btn:hover {
+        transform: scale(1.04);
+    }
+
+    .nk-error-card {
+        max-width: 480px;
+        width: 100%;
+        background: #141928;
+        border: 1px solid rgba(251, 113, 133, 0.45);
+        border-radius: 14px;
+        padding: 20px;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+</style>
+
 @if (!string.IsNullOrEmpty(_error))
 {
-    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+    <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
 }
+
+<!-- Top Slim Ticker Bar -->
+<div class="nk-screen-ticker d-flex align-center justify-space-between flex-wrap gap-3">
+    <div class="d-flex align-center gap-3 flex-wrap">
+        <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Variant="Variant.Outlined" Class="nk-tabular">
+            ROOM @RoomCode.ToUpperInvariant()
+        </MudChip>
+        @if (_room?.CurrentSong is not null)
+        {
+            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled">
+                @(_room.PlaybackState == PlaybackState.Paused ? "PAUSED" : "LIVE")
+            </MudChip>
+            <div style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <MudText Typo="Typo.subtitle2" Style="color:#F8FAFC;display:inline;">@_room.CurrentSong.Title</MudText>
+                <MudText Typo="Typo.caption" Style="color:#94A3B8;margin-left:6px;">• @_room.CurrentSong.RequestedBy</MudText>
+            </div>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Style="color:#94A3B8;">Stage Ready • Waiting for songs</MudText>
+        }
+    </div>
+
+    <div class="d-flex align-center gap-3 flex-wrap">
+        @if (_showIntroUndo && _room?.CurrentSong is not null)
+        {
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Warning"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Replay"
+                       OnClick="StartFromBeginningAsync">
+                Start from beginning
+            </MudButton>
+        }
+
+        @if (_room?.Queue is { Count: > 0 })
+        {
+            <div class="d-none d-md-flex align-center gap-1" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <MudText Typo="Typo.caption" Style="color:#22D3EE;font-weight:600;">NEXT:</MudText>
+                <MudText Typo="Typo.caption" Style="color:#94A3B8;">@_room.Queue[0].Title</MudText>
+            </div>
+        }
+
+        <div class="d-flex align-center gap-2">
+            @if (_room?.CurrentSong is not null && _duration > 0)
+            {
+                <MudText Typo="Typo.body2" Class="nk-tabular" Style="color:#F8FAFC;">
+                    @FormatTime(_currentTime) <span style="color:#94A3B8;">/ -@FormatTime(Math.Max(0, _duration - _currentTime))</span>
+                </MudText>
+            }
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="nk-tabular" Style="color:#22D3EE;border:1px solid rgba(34,211,238,0.25);">
+                @_clockText
+            </MudChip>
+        </div>
+    </div>
+</div>
 
 <MudGrid Spacing="3">
     <MudItem xs="12" lg="@(_showSidebar ? 8 : 12)">
-        <MudPaper Elevation="4" Class="pa-3" Style="position:relative;">
+        <div class="nk-player-shell">
+            <!-- Unobstructed 16:9 YouTube Player Container -->
             <div id="screen-player-container" class="yt-player-frame" style="position:relative;">
                 @if (_room?.CurrentSong is null)
                 {
-                    <div class="d-flex flex-column align-center justify-center" style="height:100%;padding:2rem;text-align:center;">
+                    <div class="d-flex flex-column align-center justify-center" style="height:100%;padding:2rem;text-align:center;background:#0B0E17;">
                         <MudIcon Icon="@Icons.Material.Filled.MusicNote" Size="Size.Large" Color="Color.Secondary" />
-                        <MudText Typo="Typo.h5" Class="mt-2">Waiting for songs</MudText>
-                        <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        <MudText Typo="Typo.h5" Class="mt-2 karaoke-title" Style="color:#F8FAFC;">Waiting for songs</MudText>
+                        <MudText Typo="Typo.body2" Style="color:#94A3B8;">
                             Scan the QR code to queue a YouTube karaoke video from your phone.
                         </MudText>
                     </div>
                 }
+
                 <div id="yt-player-host" style="width:100%;height:100%;@(_room?.CurrentSong is null ? "display:none;" : "")"></div>
 
-                @if (_showUpNextBanner && _room?.Queue is { Count: > 0 })
+                <!-- Autoplay Gate Overlay -->
+                @if (_autoplayBlocked && _room?.CurrentSong is not null && _videoErrorCode is null)
                 {
-                    <div style="position:absolute;bottom:16px;left:16px;right:16px;background:rgba(15,18,29,0.92);border:1px solid #4cc9f0;border-radius:10px;padding:10px 14px;z-index:20;">
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">UP NEXT</MudText>
-                        <MudText Typo="Typo.subtitle1">@_room.Queue[0].Title <span style="opacity:0.7;">• @_room.Queue[0].RequestedBy</span></MudText>
+                    <div class="nk-overlay-backdrop" @onclick="ResumeAutoplayGateAsync" style="cursor:pointer;">
+                        <MudText Typo="Typo.subtitle1" Style="color:#94A3B8;margin-bottom:14px;">
+                            Browser paused autoplay for audio
+                        </MudText>
+                        <button type="button" class="nk-tap-start-btn" @onclick:stopPropagation="true" @onclick="ResumeAutoplayGateAsync">
+                            <MudIcon Icon="@Icons.Material.Filled.PlayArrow" />
+                            Tap to Start
+                        </button>
                     </div>
                 }
 
+                <!-- Unplayable Video Error Card & Auto-Skip -->
+                @if (_videoErrorCode is not null && _room?.CurrentSong is not null)
+                {
+                    <div class="nk-overlay-backdrop">
+                        <div class="nk-error-card">
+                            <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" Size="Size.Large" />
+                            <MudText Typo="Typo.h6" Class="mt-2 karaoke-title" Style="color:#F8FAFC;">
+                                Video Unavailable (Error @_videoErrorCode)
+                            </MudText>
+                            <MudText Typo="Typo.body2" Class="mt-1" Style="color:#94A3B8;">
+                                @_videoErrorMessage
+                            </MudText>
+                            <MudText Typo="Typo.caption" Class="mt-2 d-block" Style="color:#FBBF24;">
+                                @if (!_errorAutoSkipCancelled)
+                                {
+                                    <span>Auto-skipping to next song in @_errorAutoSkipSeconds s...</span>
+                                }
+                                else
+                                {
+                                    <span>Auto-skip cancelled.</span>
+                                }
+                            </MudText>
+                            <div class="d-flex justify-center gap-2 mt-4 flex-wrap">
+                                <MudButton Variant="Variant.Outlined"
+                                           Color="Color.Secondary"
+                                           Size="Size.Small"
+                                           StartIcon="@Icons.Material.Filled.OpenInNew"
+                                           Href="@($"https://www.youtube.com/watch?v={_room.CurrentSong.YouTubeVideoId}")"
+                                           Target="_blank"
+                                           rel="noopener noreferrer">
+                                    Open in YouTube
+                                </MudButton>
+                                <MudButton Variant="Variant.Filled"
+                                           Color="Color.Primary"
+                                           Size="Size.Small"
+                                           StartIcon="@Icons.Material.Filled.SkipNext"
+                                           OnClick="SkipSongAsync">
+                                    Skip Now
+                                </MudButton>
+                                @if (!_errorAutoSkipCancelled)
+                                {
+                                    <MudButton Variant="Variant.Text"
+                                               Color="Color.Inherit"
+                                               Size="Size.Small"
+                                               OnClick="CancelErrorAutoSkip">
+                                        Cancel
+                                    </MudButton>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Up Next Banner (last 12s) -->
+                @if (_showUpNextBanner && _room?.Queue is { Count: > 0 } && _videoErrorCode is null)
+                {
+                    <div style="position:absolute;bottom:16px;left:16px;right:16px;background:rgba(15,19,34,0.94);border:1px solid #22D3EE;border-radius:10px;padding:10px 14px;z-index:20;">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">UP NEXT</MudText>
+                        <MudText Typo="Typo.subtitle1" Style="color:#F8FAFC;">@_room.Queue[0].Title <span style="opacity:0.7;">• @_room.Queue[0].RequestedBy</span></MudText>
+                    </div>
+                }
+
+                <!-- Compact QR Overlay when sidebar is hidden -->
                 @if (!_showSidebar && !string.IsNullOrEmpty(_qrDataUri))
                 {
-                    <div style="position:absolute;top:14px;right:14px;background:rgba(15,18,29,0.88);padding:8px;border-radius:10px;text-align:center;z-index:20;">
-                        <img src="@_qrDataUri" alt="Scan to join" style="width:84px;height:84px;border-radius:6px;display:block;" />
-                        <MudText Typo="Typo.caption" Color="Color.Primary">@RoomCode.ToUpperInvariant()</MudText>
+                    <div style="position:absolute;top:14px;right:14px;background:rgba(15,19,34,0.9);padding:8px;border-radius:10px;text-align:center;z-index:20;border:1px solid rgba(255,255,255,0.12);">
+                        <div class="nk-qr-quiet" style="padding:5px;">
+                            <img src="@_qrDataUri" alt="Scan to join" style="width:78px;height:78px;display:block;" />
+                        </div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="nk-tabular d-block mt-1">@RoomCode.ToUpperInvariant()</MudText>
                     </div>
                 }
             </div>
 
-            <div class="d-flex align-center justify-space-between mt-3 flex-wrap gap-2">
-                <div>
-                    <MudText Typo="Typo.h6">
-                        @(_room?.CurrentSong?.Title ?? "No song playing")
-                    </MudText>
-                    @if (_room?.CurrentSong is not null)
-                    {
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">
-                            Requested by @_room.CurrentSong.RequestedBy • Shortcuts: Space (Play/Pause), N (Next), F (Fullscreen)
-                        </MudText>
-                    }
+            <!-- Bottom Transport Dock -->
+            <div class="nk-transport-dock">
+                <!-- Interactive Seekbar Row -->
+                <div class="d-flex align-center gap-3 mb-3">
+                    <span class="nk-tabular" style="min-width:46px;font-size:0.85rem;color:#F8FAFC;">
+                        @FormatTime(_currentTime)
+                    </span>
+                    <input type="range"
+                           class="nk-seek-slider"
+                           min="0"
+                           max="@Math.Max(1, Math.Round(_duration))"
+                           step="1"
+                           value="@Math.Round(_isSeeking ? _seekPreviewTime : _currentTime)"
+                           disabled="@(_room?.CurrentSong is null || _duration <= 0)"
+                           @oninput="OnSeekInput"
+                           @onchange="OnSeekCommit" />
+                    <span class="nk-tabular" style="min-width:52px;text-align:right;font-size:0.85rem;color:#94A3B8;">
+                        -@FormatTime(Math.Max(0, _duration - _currentTime))
+                    </span>
                 </div>
-                <div class="d-flex gap-2 flex-wrap">
-                    <MudButton Variant="Variant.Outlined"
-                               Color="Color.Secondary"
-                               StartIcon="@Icons.Material.Filled.PlayArrow"
-                               Disabled="@(_room?.CurrentSong is null)"
-                               OnClick="() => SetPlaybackAsync(PlaybackState.Playing)">
-                        Play
-                    </MudButton>
-                    <MudButton Variant="Variant.Outlined"
-                               Color="Color.Warning"
-                               StartIcon="@Icons.Material.Filled.Pause"
-                               Disabled="@(_room?.CurrentSong is null)"
-                               OnClick="() => SetPlaybackAsync(PlaybackState.Paused)">
-                        Pause
-                    </MudButton>
-                    <MudButton Variant="Variant.Filled"
-                               Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.SkipNext"
-                               Disabled="@(_room?.CurrentSong is null)"
-                               OnClick="SkipSongAsync">
-                        Next
-                    </MudButton>
-                    <MudIconButton Icon="@Icons.Material.Filled.Fullscreen"
+
+                <!-- Transport Controls & Utilities Row -->
+                <div class="d-flex align-center justify-space-between flex-wrap gap-2">
+                    <div class="d-flex align-center gap-1 flex-wrap">
+                        <MudIconButton Icon="@Icons.Material.Filled.Replay10"
+                                       Color="Color.Inherit"
+                                       title="Back 10s"
+                                       Disabled="@(_room?.CurrentSong is null)"
+                                       OnClick="() => SeekRelativeAsync(-10)" />
+
+                        @if (_room?.PlaybackState == PlaybackState.Playing)
+                        {
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Warning"
+                                       Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.Pause"
+                                       Disabled="@(_room?.CurrentSong is null)"
+                                       OnClick="() => SetPlaybackAsync(PlaybackState.Paused)">
+                                Pause
+                            </MudButton>
+                        }
+                        else
+                        {
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Secondary"
+                                       Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.PlayArrow"
+                                       Disabled="@(_room?.CurrentSong is null)"
+                                       OnClick="() => SetPlaybackAsync(PlaybackState.Playing)">
+                                Play
+                            </MudButton>
+                        }
+
+                        <MudIconButton Icon="@Icons.Material.Filled.Forward10"
+                                       Color="Color.Inherit"
+                                       title="Forward 10s"
+                                       Disabled="@(_room?.CurrentSong is null)"
+                                       OnClick="() => SeekRelativeAsync(10)" />
+
+                        <MudButton Variant="Variant.Outlined"
                                    Color="Color.Inherit"
-                                   title="Toggle Fullscreen (F)"
-                                   OnClick="ToggleFullscreenAsync" />
-                    <MudIconButton Icon="@(_showSidebar ? Icons.Material.Filled.CloseFullscreen : Icons.Material.Filled.QrCode2)"
-                                   Color="Color.Secondary"
-                                   title="Toggle Queue & QR Sidebar"
-                                   OnClick="() => _showSidebar = !_showSidebar" />
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Replay"
+                                   title="Restart from 0:00 (R)"
+                                   Disabled="@(_room?.CurrentSong is null)"
+                                   OnClick="RestartSongAsync">
+                            Restart
+                        </MudButton>
+
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.GraphicEq"
+                                   title="Smooth Fade-Out Stop (S)"
+                                   Disabled="@(_room?.CurrentSong is null || _isFadingOut)"
+                                   OnClick="FadeOutStopAsync">
+                            @(_isFadingOut ? "Fading..." : "Fade Stop")
+                        </MudButton>
+
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.SkipNext"
+                                   title="Next Song (N)"
+                                   Disabled="@(_room?.CurrentSong is null)"
+                                   OnClick="SkipSongAsync">
+                            Next
+                        </MudButton>
+                    </div>
+
+                    <div class="d-flex align-center gap-2 flex-wrap">
+                        <!-- Volume -->
+                        <div class="d-flex align-center gap-1">
+                            <MudIconButton Icon="@(_isMuted || _volume == 0 ? Icons.Material.Filled.VolumeOff : Icons.Material.Filled.VolumeUp)"
+                                           Size="Size.Small"
+                                           Color="Color.Inherit"
+                                           title="Toggle Mute"
+                                           OnClick="ToggleMuteAsync" />
+                            <input type="range"
+                                   class="nk-vol-slider"
+                                   min="0"
+                                   max="100"
+                                   step="2"
+                                   value="@_volume"
+                                   @oninput="OnVolumeInput" />
+                        </div>
+
+                        <!-- Tempo / Playback Rate -->
+                        <div class="d-flex align-center" style="background:rgba(255,255,255,0.05);border-radius:8px;padding:2px 4px;">
+                            <MudIconButton Icon="@Icons.Material.Filled.Remove"
+                                           Size="Size.Small"
+                                           title="Slower ([)"
+                                           Disabled="@(_room?.CurrentSong is null || _playbackRate <= TempoSteps[0])"
+                                           OnClick="() => StepTempoAsync(-1)" />
+                            <MudButton Variant="Variant.Text"
+                                       Size="Size.Small"
+                                       Class="nk-tabular"
+                                       Style="min-width:52px;color:#22D3EE;"
+                                       title="Click to reset tempo to 100%"
+                                       Disabled="@(_room?.CurrentSong is null)"
+                                       OnClick="ResetTempoAsync">
+                                @($"{Math.Round(_playbackRate * 100)}%")
+                            </MudButton>
+                            <MudIconButton Icon="@Icons.Material.Filled.Add"
+                                           Size="Size.Small"
+                                           title="Faster (])"
+                                           Disabled="@(_room?.CurrentSong is null || _playbackRate >= TempoSteps[^1])"
+                                           OnClick="() => StepTempoAsync(1)" />
+                        </div>
+
+                        <!-- Auto Skip Intro / Outro Toggle -->
+                        <MudButton Variant="@(_autoSkipIntroOutro ? Variant.Filled : Variant.Outlined)"
+                                   Color="@(_autoSkipIntroOutro ? Color.Tertiary : Color.Inherit)"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.FastForward"
+                                   title="Automatically skip 8s intro and 8s outro"
+                                   OnClick="ToggleAutoSkipIntroOutroAsync">
+                            Intro/Outro
+                        </MudButton>
+
+                        <MudIconButton Icon="@Icons.Material.Filled.Fullscreen"
+                                       Color="Color.Inherit"
+                                       title="Toggle Fullscreen (F)"
+                                       OnClick="ToggleFullscreenAsync" />
+                        <MudIconButton Icon="@(_showSidebar ? Icons.Material.Filled.CloseFullscreen : Icons.Material.Filled.QrCode2)"
+                                       Color="Color.Secondary"
+                                       title="Toggle Queue & QR Sidebar"
+                                       OnClick="() => _showSidebar = !_showSidebar" />
+                    </div>
                 </div>
+
+                <MudText Typo="Typo.caption" Style="color:#94A3B8;display:block;margin-top:8px;">
+                    Shortcuts: Space (Play/Pause) • R (Restart) • S (Fade Stop) • N (Next) • [ / ] (Tempo) • F (Fullscreen)
+                </MudText>
             </div>
-        </MudPaper>
+        </div>
     </MudItem>
 
     @if (_showSidebar)
     {
         <MudItem xs="12" lg="4">
-            <MudPaper Elevation="4" Class="pa-4 mb-3 text-center">
+            <MudPaper Elevation="0" Class="pa-4 mb-3 text-center nk-side-card">
                 <MudText Typo="Typo.subtitle2" Color="Color.Secondary">ROOM CODE</MudText>
-                <MudText Typo="Typo.h4" Class="karaoke-title" Color="Color.Primary">@RoomCode.ToUpperInvariant()</MudText>
+                <MudText Typo="Typo.h4" Class="karaoke-title nk-tabular" Color="Color.Primary">@RoomCode.ToUpperInvariant()</MudText>
                 @if (!string.IsNullOrEmpty(_qrDataUri))
                 {
-                    <img src="@_qrDataUri" alt="Scan to join room" style="width:170px;height:170px;border-radius:10px;margin:10px auto;display:block;" />
+                    <div class="nk-qr-quiet my-2">
+                        <img src="@_qrDataUri" alt="Scan to join room" style="width:164px;height:164px;display:block;" />
+                    </div>
                 }
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                <MudText Typo="Typo.caption" Class="d-block" Style="color:#94A3B8;">
                     Scan QR with phone • @(_room?.ConnectedRemotesCount ?? 0) remote(s) connected
                 </MudText>
             </MudPaper>
 
-            <MudPaper Elevation="4" Class="pa-3">
-                <MudText Typo="Typo.h6" Class="mb-2">Up Next (@(_room?.Queue.Count ?? 0))</MudText>
+            <MudPaper Elevation="0" Class="pa-3 nk-side-card">
+                <MudText Typo="Typo.h6" Class="mb-2 karaoke-title" Style="color:#F8FAFC;">
+                    Up Next (@(_room?.Queue.Count ?? 0))
+                </MudText>
                 @if (_room?.Queue is { Count: > 0 })
                 {
                     <MudList T="SongItem" Dense="true">
@@ -116,8 +502,8 @@
                             <MudListItem>
                                 <div class="d-flex justify-space-between align-center" style="width:100%;">
                                     <div style="overflow:hidden;text-overflow:ellipsis;">
-                                        <MudText Typo="Typo.body2">@song.Title</MudText>
-                                        <MudText Typo="Typo.caption" Color="Color.Secondary">by @song.RequestedBy</MudText>
+                                        <MudText Typo="Typo.body2" Style="color:#F8FAFC;">@song.Title</MudText>
+                                        <MudText Typo="Typo.caption" Style="color:#94A3B8;">by @song.RequestedBy</MudText>
                                     </div>
                                     <MudIconButton Icon="@Icons.Material.Filled.Delete"
                                                    Size="Size.Small"
@@ -130,7 +516,7 @@
                 }
                 else
                 {
-                    <MudText Typo="Typo.body2" Color="Color.Secondary">Queue is empty.</MudText>
+                    <MudText Typo="Typo.body2" Style="color:#94A3B8;">Queue is empty.</MudText>
                 }
             </MudPaper>
         </MudItem>
@@ -140,6 +526,12 @@
 @code {
     [Parameter] public string RoomCode { get; set; } = string.Empty;
 
+    private static readonly double[] TempoSteps = [0.75, 0.9, 1.0, 1.1, 1.25, 1.5];
+    private const double IntroSkipSeconds = 8.0;
+    private const double OutroSkipRemainingSeconds = 8.0;
+    private const double MinDurationForAutoSkip = 30.0;
+    private const string AutoSkipPrefKey = "nitk:autoskip_intro_outro";
+
     private KaraokeRoomInfo? _room;
     private string? _error;
     private string _qrDataUri = string.Empty;
@@ -147,11 +539,37 @@
     private bool _showSidebar = true;
     private bool _showUpNextBanner;
     private DotNetObjectReference<Screen>? _dotNetRef;
-    private CancellationTokenSource? _upNextCts;
+    private CancellationTokenSource? _monitorCts;
+    private CancellationTokenSource? _errorSkipCts;
+
+    // Playback telemetry
+    private double _currentTime;
+    private double _duration;
+    private double _playbackRate = 1.0;
+    private int _volume = 100;
+    private bool _isMuted;
+    private bool _isSeeking;
+    private double _seekPreviewTime;
+    private string _clockText = DateTime.Now.ToString("HH:mm:ss");
+
+    // Advanced player states
+    private bool _autoplayBlocked;
+    private bool _isFadingOut;
+    private int? _videoErrorCode;
+    private string _videoErrorMessage = string.Empty;
+    private int _errorAutoSkipSeconds = 5;
+    private bool _errorAutoSkipCancelled;
+
+    // Auto Skip Intro / Outro
+    private bool _autoSkipIntroOutro;
+    private bool _showIntroUndo;
+    private string? _introSkippedForVideo;
+    private string? _introUndoUsedForVideo;
+    private string? _outroSkippedForVideo;
 
     private string HostKeyStorageKey => $"nitk:hostkey:{RoomCode.ToUpperInvariant()}";
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync()
     {
         var remoteUrl = Nav.ToAbsoluteUri($"/remote/{RoomCode.ToUpperInvariant()}").ToString();
         _qrDataUri = QrCodeGeneratorService.GenerateSvgDataUri(remoteUrl, 8);
@@ -164,6 +582,8 @@
         {
             _room = KaraokeClient.CurrentRoom;
         }
+
+        return Task.CompletedTask;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -172,6 +592,9 @@
         {
             _dotNetRef = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("nitkKaraokePlayer.init", _dotNetRef);
+
+            var savedAutoSkip = await JS.InvokeAsync<string>("nitkKaraokePlayer.loadPref", AutoSkipPrefKey);
+            _autoSkipIntroOutro = savedAutoSkip == "true";
 
             if (!string.IsNullOrEmpty(KaraokeClient.HostKey))
             {
@@ -205,27 +628,76 @@
             }
 
             await SyncVideoIfNeededAsync();
-            StartUpNextMonitor();
+            StartPlayerMonitor();
             StateHasChanged();
         }
     }
 
-    private void StartUpNextMonitor()
+    private void StartPlayerMonitor()
     {
-        _upNextCts = new CancellationTokenSource();
-        var token = _upNextCts.Token;
+        _monitorCts = new CancellationTokenSource();
+        var token = _monitorCts.Token;
         _ = Task.Run(async () =>
         {
-            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
             while (await timer.WaitForNextTickAsync(token))
             {
                 try
                 {
-                    var remaining = await JS.InvokeAsync<double>("nitkKaraokePlayer.getRemainingSeconds", token);
-                    var shouldShow = remaining is >= 0 and <= 12 && (_room?.Queue.Count ?? 0) > 0;
-                    if (shouldShow != _showUpNextBanner)
+                    var nowClock = DateTime.Now.ToString("HH:mm:ss");
+                    var changed = nowClock != _clockText;
+                    _clockText = nowClock;
+
+                    if (_room?.CurrentSong is not null && !_isSeeking)
                     {
-                        _showUpNextBanner = shouldShow;
+                        var info = await JS.InvokeAsync<PlaybackInfo>("nitkKaraokePlayer.getPlaybackInfo", token);
+                        if (Math.Abs(info.CurrentTime - _currentTime) >= 0.4 ||
+                            Math.Abs(info.Duration - _duration) >= 0.5 ||
+                            info.IsMuted != _isMuted ||
+                            info.Volume != _volume)
+                        {
+                            _currentTime = info.CurrentTime;
+                            _duration = info.Duration;
+                            _volume = info.Volume;
+                            _isMuted = info.IsMuted;
+                            changed = true;
+                        }
+
+                        var remaining = _duration > 0 ? Math.Max(0, _duration - _currentTime) : -1;
+                        var shouldShowUpNext = remaining is >= 0 and <= 12 && (_room?.Queue.Count ?? 0) > 0;
+                        if (shouldShowUpNext != _showUpNextBanner)
+                        {
+                            _showUpNextBanner = shouldShowUpNext;
+                            changed = true;
+                        }
+
+                        if (_autoSkipIntroOutro && _duration > MinDurationForAutoSkip && !string.IsNullOrEmpty(_loadedVideoId))
+                        {
+                            if (_introSkippedForVideo != _loadedVideoId &&
+                                _introUndoUsedForVideo != _loadedVideoId &&
+                                _currentTime is >= 0.5 and < 5.0)
+                            {
+                                _introSkippedForVideo = _loadedVideoId;
+                                _showIntroUndo = true;
+                                await InvokeAsync(async () =>
+                                {
+                                    await JS.InvokeVoidAsync("nitkKaraokePlayer.seekTo", IntroSkipSeconds);
+                                    StateHasChanged();
+                                });
+                            }
+                            else if (_outroSkippedForVideo != _loadedVideoId &&
+                                     remaining > 0 &&
+                                     remaining <= OutroSkipRemainingSeconds &&
+                                     info.PlayerState == 1)
+                            {
+                                _outroSkippedForVideo = _loadedVideoId;
+                                await InvokeAsync(SkipSongAsync);
+                            }
+                        }
+                    }
+
+                    if (changed)
+                    {
                         await InvokeAsync(StateHasChanged);
                     }
                 }
@@ -253,12 +725,14 @@
         {
             if (command == nameof(PlaybackState.Playing))
             {
+                _isFadingOut = false;
                 await JS.InvokeVoidAsync("nitkKaraokePlayer.play");
             }
             else if (command == nameof(PlaybackState.Paused))
             {
                 await JS.InvokeVoidAsync("nitkKaraokePlayer.pause");
             }
+            StateHasChanged();
         });
     }
 
@@ -280,10 +754,29 @@
     private async Task SyncVideoIfNeededAsync()
     {
         var targetId = _room?.CurrentSong?.YouTubeVideoId;
-        if (!string.IsNullOrEmpty(targetId) && targetId != _loadedVideoId)
+        if (string.IsNullOrEmpty(targetId))
+        {
+            _loadedVideoId = null;
+            _currentTime = 0;
+            _duration = 0;
+            _showUpNextBanner = false;
+            _showIntroUndo = false;
+            _autoplayBlocked = false;
+            ClearVideoError();
+            return;
+        }
+
+        if (targetId != _loadedVideoId)
         {
             _loadedVideoId = targetId;
+            _currentTime = 0;
+            _duration = 0;
+            _playbackRate = 1.0;
             _showUpNextBanner = false;
+            _showIntroUndo = false;
+            _autoplayBlocked = false;
+            _isFadingOut = false;
+            ClearVideoError();
             await JS.InvokeVoidAsync("nitkKaraokePlayer.loadVideo", targetId);
         }
     }
@@ -293,7 +786,71 @@
     {
         _loadedVideoId = null;
         _showUpNextBanner = false;
+        _showIntroUndo = false;
         await KaraokeClient.NextSongAsync(RoomCode);
+    }
+
+    [JSInvokable]
+    public void OnAutoplayBlocked(bool blocked)
+    {
+        if (_autoplayBlocked != blocked)
+        {
+            _autoplayBlocked = blocked;
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    [JSInvokable]
+    public void OnPlayerStateChanged(int ytState)
+    {
+        // Reserved for future telemetry; keeps JS->Blazor callback clean.
+    }
+
+    [JSInvokable]
+    public void OnVideoError(int errorCode)
+    {
+        _videoErrorCode = errorCode;
+        _videoErrorMessage = GetYouTubeErrorMessage(errorCode);
+        _errorAutoSkipSeconds = 5;
+        _errorAutoSkipCancelled = false;
+
+        _errorSkipCts?.Cancel();
+        _errorSkipCts?.Dispose();
+        _errorSkipCts = new CancellationTokenSource();
+        var token = _errorSkipCts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (_errorAutoSkipSeconds > 0 && !_errorAutoSkipCancelled)
+                {
+                    await InvokeAsync(StateHasChanged);
+                    await Task.Delay(1000, token);
+                    _errorAutoSkipSeconds--;
+                }
+
+                if (!_errorAutoSkipCancelled && _videoErrorCode is not null)
+                {
+                    await InvokeAsync(SkipSongAsync);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Cancelled by user or song change
+            }
+        }, token);
+    }
+
+    [JSInvokable]
+    public async Task OnFadeOutCompleted()
+    {
+        _isFadingOut = false;
+        if (_room?.CurrentSong is not null)
+        {
+            await KaraokeClient.SetPlaybackStateAsync(RoomCode, PlaybackState.Paused);
+        }
+        await InvokeAsync(StateHasChanged);
     }
 
     [JSInvokable]
@@ -310,6 +867,122 @@
     public Task OnShortcutNext() =>
         _room?.CurrentSong is null ? Task.CompletedTask : SkipSongAsync();
 
+    [JSInvokable]
+    public Task OnShortcutRestart() =>
+        _room?.CurrentSong is null ? Task.CompletedTask : RestartSongAsync();
+
+    [JSInvokable]
+    public Task OnShortcutFadeStop() =>
+        _room?.CurrentSong is null || _isFadingOut ? Task.CompletedTask : FadeOutStopAsync();
+
+    [JSInvokable]
+    public Task OnShortcutTempoDelta(int stepDelta) =>
+        _room?.CurrentSong is null ? Task.CompletedTask : StepTempoAsync(stepDelta);
+
+    private void OnSeekInput(ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var val))
+        {
+            _isSeeking = true;
+            _seekPreviewTime = val;
+            _currentTime = val;
+        }
+    }
+
+    private async Task OnSeekCommit(ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var val))
+        {
+            _currentTime = val;
+            await JS.InvokeVoidAsync("nitkKaraokePlayer.seekTo", val);
+        }
+        _isSeeking = false;
+    }
+
+    private Task SeekRelativeAsync(double deltaSeconds) =>
+        JS.InvokeVoidAsync("nitkKaraokePlayer.seekRelative", deltaSeconds).AsTask();
+
+    private async Task RestartSongAsync()
+    {
+        _currentTime = 0;
+        _showIntroUndo = false;
+        await JS.InvokeVoidAsync("nitkKaraokePlayer.restart");
+        if (_room?.PlaybackState != PlaybackState.Playing)
+        {
+            await KaraokeClient.SetPlaybackStateAsync(RoomCode, PlaybackState.Playing);
+        }
+    }
+
+    private async Task StartFromBeginningAsync()
+    {
+        _introUndoUsedForVideo = _loadedVideoId;
+        _showIntroUndo = false;
+        _currentTime = 0;
+        await JS.InvokeVoidAsync("nitkKaraokePlayer.seekTo", 0);
+    }
+
+    private async Task FadeOutStopAsync()
+    {
+        _isFadingOut = true;
+        await JS.InvokeVoidAsync("nitkKaraokePlayer.fadeOutStop", 1500);
+    }
+
+    private async Task ResumeAutoplayGateAsync()
+    {
+        _autoplayBlocked = false;
+        await JS.InvokeVoidAsync("nitkKaraokePlayer.resumeFromAutoplayGate");
+    }
+
+    private void CancelErrorAutoSkip()
+    {
+        _errorAutoSkipCancelled = true;
+        _errorSkipCts?.Cancel();
+    }
+
+    private void ClearVideoError()
+    {
+        _videoErrorCode = null;
+        _videoErrorMessage = string.Empty;
+        _errorAutoSkipCancelled = false;
+        _errorSkipCts?.Cancel();
+        _errorSkipCts?.Dispose();
+        _errorSkipCts = null;
+    }
+
+    private async Task OnVolumeInput(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var vol))
+        {
+            _volume = Math.Clamp(vol, 0, 100);
+            _isMuted = _volume == 0;
+            await JS.InvokeVoidAsync("nitkKaraokePlayer.setVolume", _volume);
+        }
+    }
+
+    private Task ToggleMuteAsync() =>
+        JS.InvokeVoidAsync("nitkKaraokePlayer.toggleMute").AsTask();
+
+    private async Task StepTempoAsync(int delta)
+    {
+        var currentIdx = Array.FindIndex(TempoSteps, r => Math.Abs(r - _playbackRate) < 0.01);
+        if (currentIdx < 0) currentIdx = 2; // 1.0x
+        var nextIdx = Math.Clamp(currentIdx + delta, 0, TempoSteps.Length - 1);
+        _playbackRate = TempoSteps[nextIdx];
+        await JS.InvokeAsync<double>("nitkKaraokePlayer.setPlaybackRate", _playbackRate);
+    }
+
+    private async Task ResetTempoAsync()
+    {
+        _playbackRate = 1.0;
+        await JS.InvokeAsync<double>("nitkKaraokePlayer.setPlaybackRate", 1.0);
+    }
+
+    private async Task ToggleAutoSkipIntroOutroAsync()
+    {
+        _autoSkipIntroOutro = !_autoSkipIntroOutro;
+        await JS.InvokeVoidAsync("nitkKaraokePlayer.savePref", AutoSkipPrefKey, _autoSkipIntroOutro ? "true" : "false");
+    }
+
     private Task ToggleFullscreenAsync() =>
         JS.InvokeVoidAsync("nitkKaraokePlayer.toggleFullscreen", "screen-player-container").AsTask();
 
@@ -317,6 +990,8 @@
     {
         _loadedVideoId = null;
         _showUpNextBanner = false;
+        _showIntroUndo = false;
+        ClearVideoError();
         return KaraokeClient.NextSongAsync(RoomCode);
     }
 
@@ -326,10 +1001,33 @@
     private Task RemoveSongAsync(string songId) =>
         KaraokeClient.RemoveSongAsync(RoomCode, songId);
 
+    private static string FormatTime(double seconds)
+    {
+        if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0)
+        {
+            return "0:00";
+        }
+        var ts = TimeSpan.FromSeconds(Math.Floor(seconds));
+        return ts.TotalHours >= 1
+            ? $"{(int)ts.TotalHours}:{ts.Minutes:D2}:{ts.Seconds:D2}"
+            : $"{ts.Minutes}:{ts.Seconds:D2}";
+    }
+
+    private static string GetYouTubeErrorMessage(int code) => code switch
+    {
+        2 => "Invalid YouTube video ID or request parameter.",
+        5 => "The video cannot be played in the HTML5 player.",
+        100 => "This video was not found, removed, or marked private.",
+        101 or 150 => "The video owner does not allow playback in embedded players.",
+        _ => "An unexpected YouTube playback error occurred."
+    };
+
     public async ValueTask DisposeAsync()
     {
-        _upNextCts?.Cancel();
-        _upNextCts?.Dispose();
+        _monitorCts?.Cancel();
+        _monitorCts?.Dispose();
+        _errorSkipCts?.Cancel();
+        _errorSkipCts?.Dispose();
         KaraokeClient.OnRoomUpdated -= HandleRoomUpdated;
         KaraokeClient.OnPlaybackCommand -= HandlePlaybackCommand;
         KaraokeClient.OnVolumeCommand -= HandleVolumeCommand;
@@ -342,5 +1040,15 @@
         {
             // Ignore during page unload
         }
+    }
+
+    private sealed class PlaybackInfo
+    {
+        public double CurrentTime { get; set; }
+        public double Duration { get; set; }
+        public double PlaybackRate { get; set; }
+        public int Volume { get; set; }
+        public bool IsMuted { get; set; }
+        public int PlayerState { get; set; }
     }
 }
