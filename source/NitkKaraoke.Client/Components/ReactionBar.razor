@@ -57,7 +57,14 @@
         _activeStickerKey = stickerKey;
 
         var sender = string.IsNullOrWhiteSpace(SenderName) ? "Guest" : SenderName.Trim();
-        await KaraokeClient.SendReactionAsync(RoomCode, stickerKey, sender);
+        try
+        {
+            await KaraokeClient.SendReactionAsync(RoomCode, stickerKey, sender);
+        }
+        catch
+        {
+            // Ignore transient SignalR or rate-limit errors on rapid taps
+        }
 
         _ = ClearPulseAsync(stickerKey);
     }

@@ -17,7 +17,7 @@
 
 @code {
     private const int MaxActiveStickers = 24;
-    private const int ReactionDurationMs = 2850;
+    private const int ReactionDurationMs = 3850;
 
     private readonly List<ActiveReaction> _activeReactions = [];
     private readonly CancellationTokenSource _disposeCts = new();
@@ -59,7 +59,7 @@
             var id = ++_nextId;
             var (animClass, svgMarkup) = ResolveVisuals(stickerKey);
             var safeSender = string.IsNullOrWhiteSpace(senderName) ? "Guest" : senderName.Trim();
-            var leftPercent = Random.Shared.Next(8, 76);
+            var leftPercent = Random.Shared.Next(8, 66);
 
             _activeReactions.Add(new ActiveReaction(
                 id,
