@@ -11,6 +11,9 @@ public class SongItem
     public string YouTubeVideoId { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string RequestedBy { get; set; } = "Guest";
+    public int DurationSeconds { get; set; }
+    public bool IsPinned { get; set; }
+    public string? Category { get; set; }
     public DateTime AddedAtUtc { get; set; } = DateTime.UtcNow;
 
     public string ThumbnailUrl => string.IsNullOrEmpty(YouTubeVideoId)
@@ -32,6 +35,9 @@ public class KaraokeRoomInfo
     public List<SongItem> Queue { get; set; } = [];
     public bool HasHostScreen { get; set; }
     public int ConnectedRemotesCount { get; set; }
+    public int TotalQueuedDurationSeconds { get; set; }
+    public bool IsShuffleEnabled { get; set; }
+    public bool CanUndo { get; set; }
 }
 
 /// <summary>
@@ -64,6 +70,8 @@ public class EnqueueSongRequest
     public string? Title { get; set; }
     public string? RequestedBy { get; set; }
     public bool PlayNext { get; set; }
+    public int DurationSeconds { get; set; }
+    public string? Category { get; set; }
 }
 
 /// <summary>
@@ -86,9 +94,10 @@ public class RoomActionResult
     public string? Error { get; set; }
     public KaraokeRoomInfo? Room { get; set; }
     public string? HostKey { get; set; }
+    public bool? IsHostUnlocked { get; set; }
 
-    public static RoomActionResult Ok(KaraokeRoomInfo room, string? hostKey = null) =>
-        new() { Success = true, Room = room, HostKey = hostKey };
+    public static RoomActionResult Ok(KaraokeRoomInfo room, string? hostKey = null, bool? isHostUnlocked = null) =>
+        new() { Success = true, Room = room, HostKey = hostKey, IsHostUnlocked = isHostUnlocked };
 
     public static RoomActionResult Fail(string error) =>
         new() { Success = false, Error = error };

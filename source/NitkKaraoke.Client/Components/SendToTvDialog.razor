@@ -1,0 +1,209 @@
+@using Microsoft.AspNetCore.SignalR.Client
+@implements IAsyncDisposable
+@inject NavigationManager Nav
+
+<MudDialog Style="background: #141928; border: 1px solid rgba(255,255,255,0.08);">
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.CastConnected" Color="Color.Secondary" />
+            <MudText Typo="Typo.h6" Class="karaoke-title" Style="color: #F8FAFC;">
+                Send Room @NormalizedRoomCode to TV
+            </MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <MudText Typo="Typo.body2" Style="color: #94A3B8;" Class="mb-3">
+            Open <strong style="color: #22D3EE;">/tv</strong> on your Smart TV browser, then enter the 6-digit pairing code shown on the TV.
+        </MudText>
+
+        @if (!_sentSuccess)
+        {
+            <MudTextField @bind-Value="_pairingCode"
+                          Label="6-Digit TV Code"
+                          Placeholder="123456"
+                          Variant="Variant.Outlined"
+                          MaxLength="6"
+                          Immediate="true"
+                          Disabled="_isSending"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Tv"
+                          OnKeyDown="HandleKeyDownAsync"
+                          Style="font-family: 'Kanit', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.2em; font-size: 1.25rem;"
+                          Class="mb-3" />
+
+            @if (!string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+                    @_errorMessage
+                </MudAlert>
+            }
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Success" Variant="Variant.Filled" Class="mb-3">
+                Room <strong>@NormalizedRoomCode</strong> has been sent to your TV!
+            </MudAlert>
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Secondary"
+                       FullWidth="true"
+                       Size="Size.Large"
+                       StartIcon="@Icons.Material.Filled.Smartphone"
+                       OnClick="SwitchToRemote"
+                       Style="min-height: 48px; color: #0B0E17; font-weight: 700;"
+                       Class="mb-3">
+                Switch this device to Remote
+            </MudButton>
+        }
+
+        <MudDivider Class="my-3" />
+
+        <MudExpansionPanels Elevation="0">
+            <MudExpansionPanel Text="TV without a browser? Cast Guides (AirPlay, Smart View, Chromecast)"
+                               Style="background: #0F1322; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;">
+                <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" PanelClass="pt-3" Color="Color.Secondary">
+                    <MudTabPanel Text="AirPlay" Icon="@Icons.Material.Filled.Airplay">
+                        <MudText Typo="Typo.subtitle2" Style="color: #F8FAFC;" Class="mb-1">iPhone, iPad, or Mac</MudText>
+                        <MudText Typo="Typo.caption" Style="color: #94A3B8; display: block;">
+                            1. Connect your Apple device and TV to the same Wi-Fi network.<br />
+                            2. Open Control Center &rarr; tap <strong>Screen Mirroring</strong>.<br />
+                            3. Select your Apple TV or AirPlay 2 Smart TV, then open this room in full screen.
+                        </MudText>
+                    </MudTabPanel>
+                    <MudTabPanel Text="Smart View" Icon="@Icons.Material.Filled.PhonelinkSetup">
+                        <MudText Typo="Typo.subtitle2" Style="color: #F8FAFC;" Class="mb-1">Android Smart View / Cast</MudText>
+                        <MudText Typo="Typo.caption" Style="color: #94A3B8; display: block;">
+                            1. Swipe down from the top of your Android phone to open Quick Settings.<br />
+                            2. Tap <strong>Smart View</strong>, <strong>Cast</strong>, or <strong>Wireless Display</strong>.<br />
+                            3. Pick your TV, then rotate to landscape for full-screen lyrics.
+                        </MudText>
+                    </MudTabPanel>
+                    <MudTabPanel Text="Chromecast" Icon="@Icons.Material.Filled.Cast">
+                        <MudText Typo="Typo.subtitle2" Style="color: #F8FAFC;" Class="mb-1">Google Chrome &amp; Chromecast</MudText>
+                        <MudText Typo="Typo.caption" Style="color: #94A3B8; display: block;">
+                            1. Open this room in Google Chrome on your laptop or desktop.<br />
+                            2. Click the <strong>&#8942;</strong> menu &rarr; <strong>Cast, save, and share</strong> &rarr; <strong>Cast...</strong>.<br />
+                            3. Select your Chromecast or Google TV and choose <strong>Cast tab</strong>.
+                        </MudText>
+                    </MudTabPanel>
+                </MudTabs>
+            </MudExpansionPanel>
+        </MudExpansionPanels>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="Cancel">
+            @(_sentSuccess ? "Close" : "Cancel")
+        </MudButton>
+        @if (!_sentSuccess)
+        {
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Disabled="@(_isSending || !IsCodeReady)"
+                       StartIcon="@Icons.Material.Filled.SendToMobile"
+                       OnClick="SendToTvAsync">
+                @(_isSending ? "Sending..." : "Send to TV")
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private sealed record SendRoomToTvDto(bool Success, string? RoomCode, string? Error);
+
+    [CascadingParameter]
+    public IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string RoomCode { get; set; } = string.Empty;
+
+    private HubConnection? _hubConnection;
+    private string _pairingCode = string.Empty;
+    private string? _errorMessage;
+    private bool _isSending;
+    private bool _sentSuccess;
+
+    private string NormalizedRoomCode => RoomCode.Trim().ToUpperInvariant();
+    private string NormalizedPairingCode => _pairingCode.Trim();
+    private bool IsCodeReady => NormalizedPairingCode.Length == 6 && NormalizedPairingCode.All(char.IsAsciiDigit);
+
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && IsCodeReady && !_isSending && !_sentSuccess)
+        {
+            await SendToTvAsync();
+        }
+    }
+
+    private async Task SendToTvAsync()
+    {
+        if (!IsCodeReady)
+        {
+            _errorMessage = "Please enter the 6-digit numeric code shown on your TV.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(NormalizedRoomCode))
+        {
+            _errorMessage = "No active room code is available to send.";
+            return;
+        }
+
+        _isSending = true;
+        _errorMessage = null;
+
+        try
+        {
+            if (_hubConnection is null)
+            {
+                _hubConnection = new HubConnectionBuilder()
+                    .WithUrl(Nav.ToAbsoluteUri("/hubs/tv-pairing"))
+                    .Build();
+            }
+
+            if (_hubConnection.State == HubConnectionState.Disconnected)
+            {
+                await _hubConnection.StartAsync();
+            }
+
+            var result = await _hubConnection.InvokeAsync<SendRoomToTvDto>(
+                "SendRoomToTv",
+                NormalizedPairingCode,
+                NormalizedRoomCode);
+
+            if (result.Success)
+            {
+                _sentSuccess = true;
+            }
+            else
+            {
+                _errorMessage = result.Error ?? "Failed to pair with TV. Check the code and try again.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Connection error: {ex.Message}";
+        }
+        finally
+        {
+            _isSending = false;
+        }
+    }
+
+    private void SwitchToRemote()
+    {
+        MudDialog.Close(DialogResult.Ok(true));
+        Nav.NavigateTo($"/remote/{Uri.EscapeDataString(NormalizedRoomCode)}");
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_hubConnection is not null)
+        {
+            await _hubConnection.DisposeAsync();
+        }
+    }
+}

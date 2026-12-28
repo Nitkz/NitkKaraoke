@@ -9,9 +9,29 @@ namespace NitkKaraoke.Hubs;
 /// <summary>
 /// SignalR Hub for real-time synchronization between TV/PC screen and mobile remotes.
 /// </summary>
-public sealed class KaraokeHub(IRoomManager roomManager) : Hub<IKaraokeClient>, IKaraokeHub
+public sealed class KaraokeHub(IRoomManager roomManager, RoomLibraryTracker libraryTracker) : Hub<IKaraokeClient>, IKaraokeHub
 {
     private static string GroupName(string roomCode) => $"room:{roomCode.Trim().ToUpperInvariant()}";
+
+    private static int ActiveMembers(KaraokeRoomInfo room) =>
+        (room.HasHostScreen ? 1 : 0) + room.ConnectedRemotesCount;
+
+    private async Task BroadcastRoomAndLibraryAsync(KaraokeRoomInfo room, bool checkSongStarted = false, string? previousSongId = null)
+    {
+        var group = GroupName(room.RoomCode);
+        await Clients.Group(group).OnRoomUpdated(room);
+
+        if (checkSongStarted && room.CurrentSong is not null && room.CurrentSong.Id != previousSongId)
+        {
+            var lib = libraryTracker.RecordSongPlayed(room.RoomCode, room.CurrentSong, ActiveMembers(room));
+            await Clients.Group(group).OnLibraryUpdated(lib);
+        }
+        else
+        {
+            var lib = libraryTracker.UpdateActiveMembers(room.RoomCode, ActiveMembers(room));
+            await Clients.Group(group).OnLibraryUpdated(lib);
+        }
+    }
 
     public async Task<RoomActionResult> CreateRoom(CreateRoomRequest request)
     {
@@ -31,7 +51,7 @@ public sealed class KaraokeHub(IRoomManager roomManager) : Hub<IKaraokeClient>, 
         {
             var group = GroupName(result.Room.RoomCode);
             await Groups.AddToGroupAsync(Context.ConnectionId, group);
-            await Clients.Group(group).OnRoomUpdated(result.Room);
+            await BroadcastRoomAndLibraryAsync(result.Room);
         }
         return result;
     }
@@ -44,17 +64,29 @@ public sealed class KaraokeHub(IRoomManager roomManager) : Hub<IKaraokeClient>, 
 
         if (result.Success && result.Room is not null)
         {
-            await Clients.Group(group).OnRoomUpdated(result.Room);
+            await BroadcastRoomAndLibraryAsync(result.Room);
         }
         return result;
     }
 
     public async Task<RoomActionResult> EnqueueSong(EnqueueSongRequest request)
     {
+        var prevId = roomManager.GetRoomSnapshot(request.RoomCode)?.CurrentSong?.Id;
         var result = await roomManager.EnqueueSongAsync(Context.ConnectionId, request);
         if (result.Success && result.Room is not null)
         {
-            await Clients.Group(GroupName(result.Room.RoomCode)).OnRoomUpdated(result.Room);
+            await BroadcastRoomAndLibraryAsync(result.Room, checkSongStarted: true, previousSongId: prevId);
+        }
+        return result;
+    }
+
+    public async Task<RoomActionResult> EnqueueBatch(EnqueueBatchRequest request)
+    {
+        var prevId = roomManager.GetRoomSnapshot(request.RoomCode)?.CurrentSong?.Id;
+        var result = await roomManager.EnqueueBatchAsync(Context.ConnectionId, request);
+        if (result.Success && result.Room is not null)
+        {
+            await BroadcastRoomAndLibraryAsync(result.Room, checkSongStarted: true, previousSongId: prevId);
         }
         return result;
     }
@@ -79,12 +111,69 @@ public sealed class KaraokeHub(IRoomManager roomManager) : Hub<IKaraokeClient>, 
         return result;
     }
 
+    public async Task<RoomActionResult> PlayNow(string roomCode, string songId)
+    {
+        var prevId = roomManager.GetRoomSnapshot(roomCode)?.CurrentSong?.Id;
+        var result = await roomManager.PlayNowAsync(Context.ConnectionId, roomCode, songId);
+        if (result.Success && result.Room is not null)
+        {
+            await BroadcastRoomAndLibraryAsync(result.Room, checkSongStarted: true, previousSongId: prevId);
+        }
+        return result;
+    }
+
     public async Task<RoomActionResult> NextSong(string roomCode)
     {
+        var prevId = roomManager.GetRoomSnapshot(roomCode)?.CurrentSong?.Id;
         var result = await roomManager.NextSongAsync(Context.ConnectionId, roomCode);
         if (result.Success && result.Room is not null)
         {
+            await BroadcastRoomAndLibraryAsync(result.Room, checkSongStarted: true, previousSongId: prevId);
+        }
+        return result;
+    }
+
+    public async Task<RoomActionResult> ClearQueue(string roomCode)
+    {
+        var result = await roomManager.ClearQueueAsync(Context.ConnectionId, roomCode);
+        if (result.Success && result.Room is not null)
+        {
             await Clients.Group(GroupName(result.Room.RoomCode)).OnRoomUpdated(result.Room);
+        }
+        return result;
+    }
+
+    public async Task<RoomActionResult> ToggleShuffle(string roomCode, bool enabled)
+    {
+        var result = await roomManager.ToggleShuffleAsync(Context.ConnectionId, roomCode, enabled);
+        if (result.Success && result.Room is not null)
+        {
+            await Clients.Group(GroupName(result.Room.RoomCode)).OnRoomUpdated(result.Room);
+        }
+        return result;
+    }
+
+    public async Task<RoomActionResult> UndoLastAction(string roomCode)
+    {
+        var result = await roomManager.UndoLastActionAsync(Context.ConnectionId, roomCode);
+        if (result.Success && result.Room is not null)
+        {
+            await Clients.Group(GroupName(result.Room.RoomCode)).OnRoomUpdated(result.Room);
+        }
+        return result;
+    }
+
+    public Task<RoomActionResult> UnlockHost(string roomCode, string pin) =>
+        roomManager.UnlockHostAsync(Context.ConnectionId, roomCode, pin);
+
+    public async Task<RoomActionResult> SetHostPin(string roomCode, string? newPin)
+    {
+        var result = await roomManager.SetHostPinAsync(Context.ConnectionId, roomCode, newPin);
+        if (result.Success && result.Room is not null)
+        {
+            var group = GroupName(result.Room.RoomCode);
+            await Clients.Group(group).OnRoomUpdated(result.Room);
+            await Clients.Group(group).OnHostPinChanged();
         }
         return result;
     }
@@ -99,6 +188,23 @@ public sealed class KaraokeHub(IRoomManager roomManager) : Hub<IKaraokeClient>, 
             await Clients.Group(group).OnPlaybackCommand(state.ToString());
         }
         return result;
+    }
+
+    public Task<RoomLibrarySnapshot> GetLibrary(string roomCode) =>
+        Task.FromResult(libraryTracker.GetSnapshot(roomCode));
+
+    public async Task<RoomLibrarySnapshot> ToggleFavorite(string roomCode, FavoriteTrack track)
+    {
+        var snapshot = libraryTracker.ToggleFavorite(roomCode, track);
+        await Clients.Group(GroupName(roomCode)).OnLibraryUpdated(snapshot);
+        return snapshot;
+    }
+
+    public async Task<RoomLibrarySnapshot> ClearHistory(string roomCode)
+    {
+        var snapshot = libraryTracker.ClearHistory(roomCode);
+        await Clients.Group(GroupName(roomCode)).OnLibraryUpdated(snapshot);
+        return snapshot;
     }
 
     public async Task SendVolumeCommand(string roomCode, int delta, bool isMuteToggle)

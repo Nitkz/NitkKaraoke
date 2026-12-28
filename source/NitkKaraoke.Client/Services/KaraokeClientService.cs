@@ -17,14 +17,18 @@ public sealed class KaraokeClientService : IAsyncDisposable
     private JoinRoomRequest? _lastJoinRequest;
 
     public KaraokeRoomInfo? CurrentRoom { get; private set; }
+    public RoomLibrarySnapshot? CurrentLibrary { get; private set; }
     public string? HostKey { get; private set; }
+    public bool IsHostUnlocked { get; private set; }
     public HubConnectionState ConnectionState => _hubConnection?.State ?? HubConnectionState.Disconnected;
     public bool IsConnected => _hubConnection?.State == HubConnectionState.Connected;
 
     public event Action<KaraokeRoomInfo>? OnRoomUpdated;
+    public event Action<RoomLibrarySnapshot>? OnLibraryUpdated;
     public event Action<string>? OnPlaybackCommand;
     public event Action<int, bool>? OnVolumeCommand;
     public event Action<string>? OnError;
+    public event Action? OnHostPinChanged;
     public event Action<HubConnectionState>? OnConnectionStateChanged;
 
     public KaraokeClientService(NavigationManager navigationManager)
@@ -66,6 +70,18 @@ public sealed class KaraokeClientService : IAsyncDisposable
             _hubConnection.On<string>(nameof(IKaraokeClient.OnErrorMessage), msg =>
             {
                 OnError?.Invoke(msg);
+            });
+
+            _hubConnection.On("OnHostPinChanged", () =>
+            {
+                IsHostUnlocked = false;
+                OnHostPinChanged?.Invoke();
+            });
+
+            _hubConnection.On<RoomLibrarySnapshot>(nameof(IKaraokeClient.OnLibraryUpdated), library =>
+            {
+                CurrentLibrary = library;
+                OnLibraryUpdated?.Invoke(library);
             });
 
             _hubConnection.Reconnecting += _ =>
@@ -121,6 +137,7 @@ public sealed class KaraokeClientService : IAsyncDisposable
         {
             CurrentRoom = result.Room;
             HostKey = result.HostKey;
+            IsHostUnlocked = result.IsHostUnlocked ?? true;
             _lastJoinRequest = new JoinRoomRequest
             {
                 RoomCode = result.Room.RoomCode,
@@ -146,6 +163,7 @@ public sealed class KaraokeClientService : IAsyncDisposable
             {
                 HostKey = result.HostKey;
             }
+            IsHostUnlocked = result.IsHostUnlocked ?? (request.Role == RoomRole.Screen);
 
             _lastJoinRequest = new JoinRoomRequest
             {
@@ -206,6 +224,99 @@ public sealed class KaraokeClientService : IAsyncDisposable
         await _hubConnection!.InvokeAsync(
             nameof(IKaraokeHub.SendVolumeCommand),
             roomCode, delta, isMuteToggle);
+    }
+
+    public async Task<RoomActionResult> EnqueueBatchAsync(EnqueueBatchRequest request)
+    {
+        await EnsureConnectedAsync();
+        return await _hubConnection!.InvokeAsync<RoomActionResult>(
+            "EnqueueBatch",
+            request);
+    }
+
+    public async Task<RoomActionResult> PlayNowAsync(string roomCode, string songId)
+    {
+        await EnsureConnectedAsync();
+        return await _hubConnection!.InvokeAsync<RoomActionResult>(
+            "PlayNow",
+            roomCode, songId);
+    }
+
+    public async Task<RoomActionResult> ClearQueueAsync(string roomCode)
+    {
+        await EnsureConnectedAsync();
+        return await _hubConnection!.InvokeAsync<RoomActionResult>(
+            "ClearQueue",
+            roomCode);
+    }
+
+    public async Task<RoomActionResult> ToggleShuffleAsync(string roomCode, bool enabled)
+    {
+        await EnsureConnectedAsync();
+        return await _hubConnection!.InvokeAsync<RoomActionResult>(
+            "ToggleShuffle",
+            roomCode, enabled);
+    }
+
+    public async Task<RoomActionResult> UndoLastActionAsync(string roomCode)
+    {
+        await EnsureConnectedAsync();
+        return await _hubConnection!.InvokeAsync<RoomActionResult>(
+            "UndoLastAction",
+            roomCode);
+    }
+
+    public async Task<RoomActionResult> UnlockHostAsync(string roomCode, string pin)
+    {
+        await EnsureConnectedAsync();
+        var result = await _hubConnection!.InvokeAsync<RoomActionResult>(
+            "UnlockHost",
+            roomCode, pin);
+
+        if (result.Success)
+        {
+            IsHostUnlocked = result.IsHostUnlocked ?? true;
+        }
+        return result;
+    }
+
+    public async Task<RoomActionResult> SetHostPinAsync(string roomCode, string? newPin)
+    {
+        await EnsureConnectedAsync();
+        return await _hubConnection!.InvokeAsync<RoomActionResult>(
+            "SetHostPin",
+            roomCode, newPin);
+    }
+
+    public async Task<RoomLibrarySnapshot> GetLibraryAsync(string roomCode)
+    {
+        await EnsureConnectedAsync();
+        var lib = await _hubConnection!.InvokeAsync<RoomLibrarySnapshot>(
+            nameof(IKaraokeHub.GetLibrary),
+            roomCode);
+        CurrentLibrary = lib;
+        OnLibraryUpdated?.Invoke(lib);
+        return lib;
+    }
+
+    public async Task<RoomLibrarySnapshot> ToggleFavoriteAsync(string roomCode, FavoriteTrack track)
+    {
+        await EnsureConnectedAsync();
+        var lib = await _hubConnection!.InvokeAsync<RoomLibrarySnapshot>(
+            nameof(IKaraokeHub.ToggleFavorite),
+            roomCode, track);
+        CurrentLibrary = lib;
+        return lib;
+    }
+
+    public async Task<RoomLibrarySnapshot> ClearHistoryAsync(string roomCode)
+    {
+        await EnsureConnectedAsync();
+        var lib = await _hubConnection!.InvokeAsync<RoomLibrarySnapshot>(
+            nameof(IKaraokeHub.ClearHistory),
+            roomCode);
+        CurrentLibrary = lib;
+        return lib;
     }
 
     private void StartHeartbeat(string roomCode)

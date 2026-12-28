@@ -12,6 +12,8 @@ public interface IKaraokeClient
     Task OnPlaybackCommand(string command);
     Task OnVolumeCommand(int deltaOrPercent, bool isMuteToggle);
     Task OnErrorMessage(string message);
+    Task OnHostPinChanged();
+    Task OnLibraryUpdated(RoomLibrarySnapshot library);
 }
 
 /// <summary>
@@ -23,10 +25,20 @@ public interface IKaraokeHub
     Task<RoomActionResult> JoinRoom(JoinRoomRequest request);
     Task<RoomActionResult> LeaveRoom(string roomCode);
     Task<RoomActionResult> EnqueueSong(EnqueueSongRequest request);
+    Task<RoomActionResult> EnqueueBatch(EnqueueBatchRequest request);
     Task<RoomActionResult> RemoveSong(string roomCode, string songId);
     Task<RoomActionResult> MoveSongUp(string roomCode, string songId);
+    Task<RoomActionResult> PlayNow(string roomCode, string songId);
     Task<RoomActionResult> NextSong(string roomCode);
+    Task<RoomActionResult> ClearQueue(string roomCode);
+    Task<RoomActionResult> ToggleShuffle(string roomCode, bool enabled);
+    Task<RoomActionResult> UndoLastAction(string roomCode);
+    Task<RoomActionResult> UnlockHost(string roomCode, string pin);
+    Task<RoomActionResult> SetHostPin(string roomCode, string? newPin);
     Task<RoomActionResult> SetPlaybackState(string roomCode, PlaybackState state);
+    Task<RoomLibrarySnapshot> GetLibrary(string roomCode);
+    Task<RoomLibrarySnapshot> ToggleFavorite(string roomCode, FavoriteTrack track);
+    Task<RoomLibrarySnapshot> ClearHistory(string roomCode);
     Task SendVolumeCommand(string roomCode, int delta, bool isMuteToggle);
     Task SendHeartbeat(string roomCode);
 }
