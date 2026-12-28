@@ -1,6 +1,7 @@
 @implements IDisposable
 @inherits LayoutComponentBase
 @inject LanguageService Lang
+@inject IDialogService DialogService
 
 <MudThemeProvider IsDarkMode="true" Theme="_theme" />
 <MudPopoverProvider />
@@ -27,11 +28,21 @@
                    Style="min-width: 86px; font-weight: 700;">
             @(Lang.IsThai ? "TH | en" : "th | EN")
         </MudButton>
+        <MudIconButton Icon="@Icons.Material.Filled.Feedback"
+                       Color="Color.Inherit"
+                       aria-label="Feedback"
+                       OnClick="OpenFeedbackDialogAsync"
+                       Class="ml-1" />
     </MudAppBar>
 
     <MudMainContent Class="pt-14 pb-8">
         <MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
             @Body
+            <div class="d-flex justify-center align-center gap-4 mt-8 mb-4" style="opacity: 0.65; font-size: 0.8rem;">
+                <MudLink Href="/privacy" Color="Color.Secondary" Underline="Underline.Hover">Privacy &amp; Copyright</MudLink>
+                <span>•</span>
+                <MudLink OnClick="OpenFeedbackDialogAsync" Color="Color.Secondary" Underline="Underline.Hover" Style="cursor: pointer;">Feedback</MudLink>
+            </div>
         </MudContainer>
     </MudMainContent>
 </MudLayout>
@@ -65,6 +76,9 @@
     }
 
     private void HandleLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    private Task OpenFeedbackDialogAsync() =>
+        DialogService.ShowAsync<FeedbackDialog>("Feedback & Song Requests");
 
     public void Dispose()
     {

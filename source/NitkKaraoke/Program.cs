@@ -1,11 +1,17 @@
 using System.Threading.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using NitkKaraoke.Client.Services;
 using NitkKaraoke.Components;
+using NitkKaraoke.Data;
+using NitkKaraoke.Endpoints;
+using NitkKaraoke.Filters;
 using NitkKaraoke.Hubs;
 using NitkKaraoke.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.AspNetCore.SignalR;
 using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,12 +19,34 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Clear default loopbacks so Docker, Caddy, and Cloudflare proxy headers are accepted.
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddMudServices();
-builder.Services.AddSignalR(options =>
+builder.Services.AddSingleton<RateLimitHubFilter>();
+var signalRBuilder = builder.Services.AddSignalR(options =>
 {
     options.MaximumReceiveMessageSize = 32 * 1024;
     options.KeepAliveInterval = TimeSpan.FromSeconds(15);
+    options.AddFilter<RateLimitHubFilter>();
 });
+
+var redisConnectionString = builder.Configuration["Redis:ConnectionString"];
+if (!string.IsNullOrWhiteSpace(redisConnectionString))
+{
+    // Optional multi-node SignalR backplane:
+    // Install `Microsoft.AspNetCore.SignalR.StackExchangeRedis` and uncomment:
+    // signalRBuilder.AddStackExchangeRedis(redisConnectionString, options =>
+    // {
+    //     options.Configuration.ChannelPrefix = StackExchange.Redis.RedisChannel.Literal("NitkKaraoke");
+    // });
+    _ = signalRBuilder;
+}
 
 builder.Services.AddResponseCompression(opts =>
 {
@@ -27,7 +55,18 @@ builder.Services.AddResponseCompression(opts =>
 
 builder.Services.AddMemoryCache();
 builder.Services.AddOutputCache();
+builder.Services.AddDataProtection();
 builder.Services.AddHealthChecks();
+builder.Services.AddHttpClient("google-auth", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(8);
+});
+var sqliteConn = builder.Configuration.GetConnectionString("Sqlite");
+if (!string.IsNullOrWhiteSpace(sqliteConn))
+{
+    builder.Services.AddDbContext<KaraokeDbContext>(opt => opt.UseSqlite(sqliteConn));
+}
+builder.Services.AddSingleton<OptionalPersistenceService>();
 builder.Services.AddHttpClient("youtube-oembed", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(5);
@@ -74,6 +113,24 @@ builder.Services.AddScoped<TasteProfileService>();
 builder.Services.AddScoped<LanguageService>();
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
+
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.ContentSecurityPolicy =
+        "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.youtube.com https://s.ytimg.com https://accounts.google.com; " +
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; " +
+        "font-src 'self' data: https://fonts.gstatic.com; " +
+        "img-src 'self' data: blob: https://i.ytimg.com https://*.googleusercontent.com; " +
+        "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com; " +
+        "connect-src 'self' ws: wss: https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com; " +
+        "object-src 'none'; " +
+        "base-uri 'self'; " +
+        "frame-ancestors 'self'";
+    await next();
+});
 
 if (app.Environment.IsDevelopment())
 {
@@ -138,6 +195,7 @@ app.MapGet("/api/rooms/{code}", (string code, IRoomManager roomManager) =>
 
 app.MapHub<KaraokeHub>("/hubs/karaoke");
 app.MapHub<TvPairingHub>("/hubs/tv-pairing");
+app.MapAuthAndFeedbackEndpoints();
 
 app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()

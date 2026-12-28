@@ -1,0 +1,383 @@
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<MudDialog Style="background: #141928; border: 1px solid rgba(255,255,255,0.08);">
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.RateReview" Color="Color.Primary" />
+            <MudText Typo="Typo.h6" Class="karaoke-title" Style="color: #F8FAFC;">
+                Feedback &amp; Song Requests
+            </MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        @if (_submitted)
+        {
+            <MudAlert Severity="Severity.Success" Variant="Variant.Filled" Class="mb-3">
+                Thank you! Your feedback has been received.
+            </MudAlert>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Style="color: #94A3B8;" Class="mb-3">
+                Share a song request, report a bug, or tell us what you love. Drafts are auto-saved locally.
+            </MudText>
+
+            <MudText Typo="Typo.caption" Style="color: #94A3B8; display: block;" Class="mb-2">
+                Category
+            </MudText>
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                @foreach (var cat in Categories)
+                {
+                    var isSelected = string.Equals(_category, cat.Key, StringComparison.Ordinal);
+                    <MudButton Variant="@(isSelected ? Variant.Filled : Variant.Outlined)"
+                               Color="@(isSelected ? cat.Color : Color.Default)"
+                               Size="Size.Small"
+                               StartIcon="@cat.Icon"
+                               OnClick="@(() => SelectCategoryAsync(cat.Key))"
+                               Style="@GetCategoryButtonStyle(isSelected)">
+                        @cat.Label
+                    </MudButton>
+                }
+            </div>
+
+            <MudTextField T="string"
+                          Value="_message"
+                          ValueChanged="OnMessageChangedAsync"
+                          Label="Message"
+                          Placeholder="@GetPlaceholder(_category)"
+                          Variant="Variant.Outlined"
+                          Lines="4"
+                          MaxLength="2000"
+                          Counter="2000"
+                          Immediate="true"
+                          Disabled="_isSubmitting"
+                          Class="mb-2" />
+
+            @if (!string.IsNullOrWhiteSpace(RoomCode))
+            {
+                <MudText Typo="Typo.caption" Style="color: #22D3EE; display: block;" Class="mb-2">
+                    Room attached: <strong>@RoomCode.Trim().ToUpperInvariant()</strong>
+                </MudText>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+                    @_errorMessage
+                </MudAlert>
+            }
+        }
+
+        @if (_support is { Enabled: true })
+        {
+            <MudDivider Class="my-4" />
+            <div class="pa-3 rounded-lg" style="background: #0F1322; border: 1px solid rgba(251,191,36,0.25);">
+                <div class="d-flex align-center gap-2 mb-2">
+                    <MudIcon Icon="@Icons.Material.Filled.Favorite" Color="Color.Tertiary" Size="Size.Small" />
+                    <MudText Typo="Typo.subtitle2" Style="color: #FBBF24; font-weight: 600;">
+                        @(!string.IsNullOrWhiteSpace(_support.Title) ? _support.Title : "Support NitkKaraoke")
+                    </MudText>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_support.Description))
+                {
+                    <MudText Typo="Typo.caption" Style="color: #94A3B8; display: block;" Class="mb-3">
+                        @_support.Description
+                    </MudText>
+                }
+
+                @{
+                    var qrSrc = ResolveSupportQrSrc(_support);
+                }
+                @if (!string.IsNullOrWhiteSpace(qrSrc))
+                {
+                    <div class="d-flex justify-center mb-2">
+                        <div style="background: #FFFFFF; padding: 8px; border-radius: 12px; display: inline-block;">
+                            <img src="@qrSrc" alt="Support QR Code" style="width: 148px; height: 148px; display: block;" />
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_support.PromptPayId))
+                {
+                    <MudText Typo="Typo.caption" Align="Align.Center" Style="color: #F8FAFC; display: block; font-family: 'Kanit', sans-serif;" Class="mb-2">
+                        PromptPay: <strong style="color: #22D3EE;">@_support.PromptPayId</strong>
+                    </MudText>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_support.LinkUrl))
+                {
+                    <div class="d-flex justify-center">
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Tertiary"
+                                   Size="Size.Small"
+                                   Href="@_support.LinkUrl"
+                                   Target="_blank"
+                                   Rel="noopener noreferrer"
+                                   StartIcon="@Icons.Material.Filled.OpenInNew">
+                            @(!string.IsNullOrWhiteSpace(_support.LinkLabel) ? _support.LinkLabel : "Support Link")
+                        </MudButton>
+                    </div>
+                }
+            </div>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="Close">
+            @(_submitted ? "Close" : "Cancel")
+        </MudButton>
+        @if (!_submitted)
+        {
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Disabled="@(_isSubmitting || string.IsNullOrWhiteSpace(_message))"
+                       StartIcon="@Icons.Material.Filled.Send"
+                       OnClick="SubmitAsync">
+                @(_isSubmitting ? "Sending..." : "Send Feedback")
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    public const string DraftStorageKey = "nitk:feedback_draft";
+
+    private sealed record CategoryOption(string Key, string Label, string Icon, Color Color);
+
+    private sealed record FeedbackDraft(string? Category, string? Message);
+
+    private sealed class SiteJsonSupportRoot
+    {
+        [JsonPropertyName("support")]
+        public SupportConfig? Support { get; set; }
+    }
+
+    private sealed class SupportConfig
+    {
+        [JsonPropertyName("enabled")]
+        public bool Enabled { get; set; }
+
+        [JsonPropertyName("title")]
+        public string? Title { get; set; }
+
+        [JsonPropertyName("description")]
+        public string? Description { get; set; }
+
+        [JsonPropertyName("promptPayId")]
+        public string? PromptPayId { get; set; }
+
+        [JsonPropertyName("promptPayPayload")]
+        public string? PromptPayPayload { get; set; }
+
+        [JsonPropertyName("qrImageUrl")]
+        public string? QrImageUrl { get; set; }
+
+        [JsonPropertyName("linkUrl")]
+        public string? LinkUrl { get; set; }
+
+        [JsonPropertyName("linkLabel")]
+        public string? LinkLabel { get; set; }
+    }
+
+    private static readonly CategoryOption[] Categories =
+    [
+        new("praise", "Praise", Icons.Material.Filled.ThumbUp, Color.Success),
+        new("song", "Song Request", Icons.Material.Filled.MusicNote, Color.Secondary),
+        new("bug", "Bug", Icons.Material.Filled.BugReport, Color.Error),
+        new("idea", "Idea", Icons.Material.Filled.Lightbulb, Color.Tertiary),
+        new("other", "Other", Icons.Material.Filled.ChatBubbleOutline, Color.Primary)
+    ];
+
+    [CascadingParameter]
+    public IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string? RoomCode { get; set; }
+
+    private string _category = "song";
+    private string _message = string.Empty;
+    private string? _errorMessage;
+    private bool _isSubmitting;
+    private bool _submitted;
+    private SupportConfig? _support;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSupportConfigAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            var raw = await JS.InvokeAsync<string?>("localStorage.getItem", DraftStorageKey);
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                var draft = JsonSerializer.Deserialize<FeedbackDraft>(raw);
+                if (draft is not null)
+                {
+                    if (!string.IsNullOrWhiteSpace(draft.Category) &&
+                        Categories.Any(c => string.Equals(c.Key, draft.Category, StringComparison.Ordinal)))
+                    {
+                        _category = draft.Category;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(draft.Message))
+                    {
+                        _message = draft.Message;
+                    }
+
+                    StateHasChanged();
+                }
+            }
+        }
+        catch
+        {
+            // Ignore localStorage failures during SSR or restricted contexts.
+        }
+    }
+
+    private async Task LoadSupportConfigAsync()
+    {
+        try
+        {
+            var siteUrl = new Uri(new Uri(Nav.BaseUri), "site.json");
+            var root = await Http.GetFromJsonAsync<SiteJsonSupportRoot>(siteUrl);
+            if (root?.Support is { Enabled: true })
+            {
+                _support = root.Support;
+            }
+        }
+        catch
+        {
+            // Optional support config; ignore if unavailable.
+        }
+    }
+
+    private async Task SelectCategoryAsync(string category)
+    {
+        _category = category;
+        _errorMessage = null;
+        await SaveDraftAsync();
+    }
+
+    private async Task OnMessageChangedAsync(string value)
+    {
+        _message = value ?? string.Empty;
+        _errorMessage = null;
+        await SaveDraftAsync();
+    }
+
+    private async Task SaveDraftAsync()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_message))
+            {
+                await JS.InvokeVoidAsync("localStorage.removeItem", DraftStorageKey);
+                return;
+            }
+
+            var json = JsonSerializer.Serialize(new FeedbackDraft(_category, _message));
+            await JS.InvokeVoidAsync("localStorage.setItem", DraftStorageKey, json);
+        }
+        catch
+        {
+            // Ignore localStorage failures.
+        }
+    }
+
+    private async Task ClearDraftAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.removeItem", DraftStorageKey);
+        }
+        catch
+        {
+            // Ignore localStorage failures.
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        var trimmed = _message.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            _errorMessage = "Please enter a message before sending.";
+            return;
+        }
+
+        _isSubmitting = true;
+        _errorMessage = null;
+
+        try
+        {
+            var apiUrl = new Uri(new Uri(Nav.BaseUri), "api/feedback");
+            using var response = await Http.PostAsJsonAsync(apiUrl, new
+            {
+                category = _category,
+                message = trimmed,
+                roomCode = string.IsNullOrWhiteSpace(RoomCode) ? null : RoomCode.Trim().ToUpperInvariant()
+            });
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _errorMessage = $"Unable to send feedback ({(int)response.StatusCode}). Please try again.";
+                return;
+            }
+
+            _submitted = true;
+            await ClearDraftAsync();
+        }
+        catch
+        {
+            _errorMessage = "Network error while sending feedback. Your draft is saved locally.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void Close() => MudDialog.Close();
+
+    private static string GetCategoryButtonStyle(bool isSelected) => isSelected
+        ? "border-radius: 999px; font-weight: 600;"
+        : "border-radius: 999px; border-color: rgba(255,255,255,0.16); color: #94A3B8;";
+
+    private static string GetPlaceholder(string category) => category switch
+    {
+        "praise" => "What did you enjoy about the karaoke night?",
+        "song" => "Song title, artist, or YouTube link you'd like to see featured...",
+        "bug" => "Describe what happened and which device/browser you were using...",
+        "idea" => "Any feature or shortcut that would make singing together better?",
+        _ => "Write your message here..."
+    };
+
+    private static string? ResolveSupportQrSrc(SupportConfig support)
+    {
+        if (!string.IsNullOrWhiteSpace(support.QrImageUrl))
+        {
+            return support.QrImageUrl;
+        }
+
+        if (!string.IsNullOrWhiteSpace(support.PromptPayPayload))
+        {
+            return QrCodeGeneratorService.GenerateSvgDataUri(support.PromptPayPayload, pixelsPerModule: 6);
+        }
+
+        return null;
+    }
+}

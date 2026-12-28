@@ -1,0 +1,22 @@
+# Set SITE_ADDRESS in .env (e.g. karaoke.example.com) for automatic Let's Encrypt TLS.
+# Defaults to localhost for local HTTPS testing.
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Caddy automatically proxies HTTP/1.1, HTTP/2, and wss:// WebSocket upgrades,
+	# and appends client IPs to X-Forwarded-For / sets X-Forwarded-Proto.
+	reverse_proxy nitk-karaoke:8080 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+		header_up X-Real-IP {remote_host}
+	}
+}

@@ -1,0 +1,164 @@
+@page "/privacy"
+
+<PageTitle>Privacy &amp; Copyright — NitkKaraoke</PageTitle>
+
+<div class="nk-privacy-page">
+    <div class="nk-privacy-glow" aria-hidden="true"></div>
+
+    <MudContainer MaxWidth="MaxWidth.Medium" Class="py-8 px-4" Style="position: relative; z-index: 1;">
+        <div class="d-flex align-center justify-space-between flex-wrap gap-3 mb-6">
+            <div class="d-flex align-center gap-3">
+                <div class="nk-privacy-badge">
+                    <MudIcon Icon="@Icons.Material.Filled.Security" Color="Color.Secondary" Size="Size.Medium" />
+                </div>
+                <div>
+                    <MudText Typo="Typo.h4" Class="karaoke-title" Style="color: #F8FAFC; font-weight: 700;">
+                        Privacy &amp; Copyright
+                    </MudText>
+                    <MudText Typo="Typo.body2" Style="color: #94A3B8;">
+                        Minimal data, zero tracking ads, and respect for creators.
+                    </MudText>
+                </div>
+            </div>
+
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Secondary"
+                       Href="/"
+                       StartIcon="@Icons.Material.Filled.ArrowBack"
+                       Style="border-radius: 12px;">
+                Back to Stage
+            </MudButton>
+        </div>
+
+        <MudStack Spacing="4">
+            <MudPaper Class="pa-5 nk-privacy-card" Elevation="0">
+                <div class="d-flex align-center gap-2 mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.PersonOutline" Color="Color.Primary" />
+                    <MudText Typo="Typo.h6" Class="karaoke-title" Style="color: #F8FAFC;">
+                        1. Minimal Data Usage &amp; Guest Mode
+                    </MudText>
+                </div>
+                <MudText Typo="Typo.body2" Style="color: #CBD5E1; line-height: 1.7;" Class="mb-3">
+                    NitkKaraoke is designed to work <strong>100% in Guest Mode</strong> without creating an account or signing in.
+                </MudText>
+                <ul class="nk-privacy-list">
+                    <li>
+                        <strong>Browser Local Storage:</strong> We store only essential preferences locally on your device, such as recent room codes
+                        (<code>nitk:recent_rooms</code>), local taste/favorites, language selection (<code>nitk:lang</code>), and unsent feedback drafts
+                        (<code>nitk:feedback_draft</code>).
+                    </li>
+                    <li>
+                        <strong>Optional Google Sign-In:</strong> If you choose to sign in with Google, we only receive and store your Google account
+                        identifier (<code>sub</code>), display name, email address, profile avatar URL, and up to 5 saved room entries so you can
+                        access your rooms across devices.
+                    </li>
+                    <li>
+                        <strong>Session Cookies:</strong> Signed-in sessions use a single tamper-proof <code>HttpOnly</code> cookie
+                        (<code>nk_session</code>). We do not use third-party advertising trackers or sell personal information.
+                    </li>
+                    <li>
+                        <strong>Feedback Submissions:</strong> Messages sent through the Feedback modal are stored solely to review song requests,
+                        fix bugs, and improve the app.
+                    </li>
+                </ul>
+            </MudPaper>
+
+            <MudPaper Class="pa-5 nk-privacy-card" Elevation="0">
+                <div class="d-flex align-center gap-2 mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.OndemandVideo" Color="Color.Secondary" />
+                    <MudText Typo="Typo.h6" Class="karaoke-title" Style="color: #F8FAFC;">
+                        2. YouTube IFrame Attribution
+                    </MudText>
+                </div>
+                <MudText Typo="Typo.body2" Style="color: #CBD5E1; line-height: 1.7;" Class="mb-2">
+                    All karaoke videos are streamed directly from YouTube using the official <strong>YouTube IFrame Player API</strong>.
+                    NitkKaraoke does not host, cache, rip, or redistribute audio or video streams.
+                </MudText>
+                <MudText Typo="Typo.body2" Style="color: #94A3B8; line-height: 1.7;">
+                    When playing embedded YouTube videos, your browser connects directly to YouTube, which is governed by the
+                    <MudLink Href="https://www.youtube.com/t/terms" Target="_blank" Rel="noopener noreferrer" Color="Color.Secondary">
+                        YouTube Terms of Service
+                    </MudLink>
+                    and
+                    <MudLink Href="https://policies.google.com/privacy" Target="_blank" Rel="noopener noreferrer" Color="Color.Secondary">
+                        Google Privacy Policy
+                    </MudLink>.
+                </MudText>
+            </MudPaper>
+
+            <MudPaper Class="pa-5 nk-privacy-card" Elevation="0">
+                <div class="d-flex align-center gap-2 mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.Copyright" Color="Color.Tertiary" />
+                    <MudText Typo="Typo.h6" Class="karaoke-title" Style="color: #F8FAFC;">
+                        3. Copyright &amp; Takedown Contact
+                    </MudText>
+                </div>
+                <MudText Typo="Typo.body2" Style="color: #CBD5E1; line-height: 1.7;" Class="mb-2">
+                    All trademarks, song titles, and video content belong to their respective copyright owners and YouTube creators.
+                    Because NitkKaraoke only embeds publicly embeddable YouTube videos, disabling embedding or removing a video on YouTube
+                    immediately prevents playback here as well.
+                </MudText>
+                <MudText Typo="Typo.body2" Style="color: #94A3B8; line-height: 1.7;">
+                    If you are a copyright owner or authorized representative and wish to report an issue or request removal of a curated
+                    catalog entry, please reach out via the in-app <strong>Feedback</strong> dialog or contact the site administrator.
+                </MudText>
+            </MudPaper>
+        </MudStack>
+    </MudContainer>
+</div>
+
+<style>
+    .nk-privacy-page {
+        position: relative;
+        min-height: 100vh;
+        background: #0B0E17;
+        color: #F8FAFC;
+        overflow-x: hidden;
+    }
+
+    .nk-privacy-glow {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 18% 12%, rgba(255, 59, 107, 0.12), transparent 42%),
+            radial-gradient(circle at 84% 16%, rgba(34, 211, 238, 0.12), transparent 40%);
+    }
+
+    .nk-privacy-badge {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(34, 211, 238, 0.12);
+        border: 1px solid rgba(34, 211, 238, 0.3);
+    }
+
+    .nk-privacy-card {
+        background: #141928 !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 16px !important;
+    }
+
+    .nk-privacy-list {
+        margin: 0;
+        padding-left: 1.25rem;
+        color: #CBD5E1;
+        line-height: 1.7;
+        font-size: 0.875rem;
+    }
+
+    .nk-privacy-list li + li {
+        margin-top: 0.5rem;
+    }
+
+    .nk-privacy-list code {
+        background: rgba(255, 255, 255, 0.08);
+        color: #22D3EE;
+        padding: 1px 6px;
+        border-radius: 6px;
+        font-size: 0.8rem;
+    }
+</style>

@@ -2,4 +2,5 @@
   <Project Path="NitkKaraoke/NitkKaraoke.csproj" />
   <Project Path="NitkKaraoke.Client/NitkKaraoke.Client.csproj" />
   <Project Path="NitkKaraoke.Shared/NitkKaraoke.Shared.csproj" />
+  <Project Path="NitkKaraoke.Tests/NitkKaraoke.Tests.csproj" />
 </Solution>
