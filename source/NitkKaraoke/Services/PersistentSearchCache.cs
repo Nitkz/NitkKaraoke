@@ -28,8 +28,10 @@ public sealed class PersistentSearchCache
     private readonly IMemoryCache _memoryCache;
     private readonly string _cacheDirectory;
     private readonly string _popularFilePath;
+    private readonly string _blockedFilePath;
     private readonly TimeSpan _ttl;
     private readonly ConcurrentDictionary<string, int> _popularQueries = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, DateTime> _blockedVideos = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _diskLock = new(1, 1);
 
     public PersistentSearchCache(
@@ -48,8 +50,10 @@ public sealed class PersistentSearchCache
         _cacheDirectory = Path.Combine(environment.ContentRootPath, "App_Data", "search-cache");
         Directory.CreateDirectory(_cacheDirectory);
         _popularFilePath = Path.Combine(_cacheDirectory, "_popular.json");
+        _blockedFilePath = Path.Combine(_cacheDirectory, "_blocked.json");
 
         LoadPopularQueriesSync();
+        LoadBlockedVideosSync();
     }
 
     public async Task<YouTubeSearchResponse?> GetAsync(
@@ -238,6 +242,88 @@ public sealed class PersistentSearchCache
         catch (IOException)
         {
             // Best-effort persistence
+        }
+        finally
+        {
+            _diskLock.Release();
+        }
+    }
+
+    public void MarkVideoBlocked(string videoId)
+    {
+        if (string.IsNullOrWhiteSpace(videoId)) return;
+        _blockedVideos[videoId.Trim()] = DateTime.UtcNow.AddDays(7);
+        _ = PersistBlockedVideosAsync();
+    }
+
+    public bool IsVideoBlocked(string videoId)
+    {
+        if (string.IsNullOrWhiteSpace(videoId)) return false;
+        if (!_blockedVideos.TryGetValue(videoId.Trim(), out var expiresAtUtc))
+        {
+            return false;
+        }
+        if (expiresAtUtc <= DateTime.UtcNow)
+        {
+            _blockedVideos.TryRemove(videoId.Trim(), out _);
+            return false;
+        }
+        return true;
+    }
+
+    public List<YouTubeSearchItem> FilterBlocked(IEnumerable<YouTubeSearchItem> items, out int removedCount)
+    {
+        var list = new List<YouTubeSearchItem>();
+        removedCount = 0;
+        foreach (var item in items)
+        {
+            if (IsVideoBlocked(item.VideoId))
+            {
+                removedCount++;
+                continue;
+            }
+            list.Add(item);
+        }
+        return list;
+    }
+
+    private void LoadBlockedVideosSync()
+    {
+        try
+        {
+            if (!File.Exists(_blockedFilePath)) return;
+            var json = File.ReadAllText(_blockedFilePath);
+            var parsed = JsonSerializer.Deserialize<Dictionary<string, DateTime>>(json, JsonOptions);
+            if (parsed is null) return;
+            var now = DateTime.UtcNow;
+            foreach (var kvp in parsed)
+            {
+                if (!string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value > now)
+                {
+                    _blockedVideos[kvp.Key] = kvp.Value;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or JsonException)
+        {
+        }
+    }
+
+    private async Task PersistBlockedVideosAsync()
+    {
+        if (!await _diskLock.WaitAsync(0)) return;
+        try
+        {
+            var now = DateTime.UtcNow;
+            var snapshot = _blockedVideos
+                .Where(kvp => kvp.Value > now)
+                .Take(1000)
+                .ToDictionary(kvp => kvp.Key, kvp => kvp.Value, StringComparer.Ordinal);
+            var json = JsonSerializer.Serialize(snapshot, JsonOptions);
+            await File.WriteAllTextAsync(_blockedFilePath, json);
+        }
+        catch (IOException)
+        {
         }
         finally
         {

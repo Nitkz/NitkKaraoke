@@ -568,14 +568,14 @@ public sealed class YouTubeSearchService
         if (string.IsNullOrWhiteSpace(trimmedQuery) && string.IsNullOrWhiteSpace(continuation))
         {
             var starter = await SearchLocalLibraryAsync(string.Empty, ct);
-            return new YouTubeSearchResponse
+            return ApplyBlockedFilter(new YouTubeSearchResponse
             {
                 Query = string.Empty,
                 Mode = normalizedMode,
                 FromLibrary = true,
                 Provider = "library",
                 Items = starter.Take(12).ToList()
-            };
+            });
         }
 
         // Stage 1: Local curated catalog first (0 external requests)
@@ -586,7 +586,7 @@ public sealed class YouTubeSearchService
             if (!more && localMatches.Count > 0)
             {
                 _searchCache.RecordSearchQuery(trimmedQuery);
-                return new YouTubeSearchResponse
+                return ApplyBlockedFilter(new YouTubeSearchResponse
                 {
                     Query = trimmedQuery,
                     Mode = normalizedMode,
@@ -594,7 +594,7 @@ public sealed class YouTubeSearchService
                     FromCache = false,
                     Provider = "library",
                     Items = localMatches
-                };
+                });
             }
         }
 
@@ -603,7 +603,7 @@ public sealed class YouTubeSearchService
         if (cached is not null)
         {
             _searchCache.RecordSearchQuery(trimmedQuery);
-            return cached;
+            return ApplyBlockedFilter(cached);
         }
 
         var effectiveQuery = BuildEffectiveQuery(trimmedQuery, normalizedMode);
@@ -643,11 +643,11 @@ public sealed class YouTubeSearchService
 
             await _searchCache.SetAsync(normalizedMode, normalizedQuery, continuation, response, ct);
             _searchCache.RecordSearchQuery(trimmedQuery);
-            return response;
+            return ApplyBlockedFilter(response);
         }
 
         // Graceful final fallback to local matches if external providers returned nothing
-        return new YouTubeSearchResponse
+        return ApplyBlockedFilter(new YouTubeSearchResponse
         {
             Query = trimmedQuery,
             Mode = normalizedMode,
@@ -655,6 +655,29 @@ public sealed class YouTubeSearchService
             FromCache = false,
             Provider = "library-fallback",
             Items = localMatches
+        });
+    }
+
+    public void ReportBlockedVideo(string videoId) => _searchCache.MarkVideoBlocked(videoId);
+
+    private YouTubeSearchResponse ApplyBlockedFilter(YouTubeSearchResponse response)
+    {
+        var filtered = _searchCache.FilterBlocked(response.Items, out var removedCount);
+        if (removedCount == 0)
+        {
+            return response;
+        }
+
+        return new YouTubeSearchResponse
+        {
+            Query = response.Query,
+            Mode = response.Mode,
+            FromLibrary = response.FromLibrary,
+            FromCache = response.FromCache,
+            Provider = response.Provider,
+            ContinuationToken = response.ContinuationToken,
+            HiddenCount = response.HiddenCount + removedCount,
+            Items = filtered
         };
     }
 

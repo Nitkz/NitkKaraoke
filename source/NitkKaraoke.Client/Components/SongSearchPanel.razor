@@ -1,0 +1,329 @@
+@using System.Net.Http.Json
+@implements IDisposable
+@inject HttpClient Http
+@inject KaraokeClientService KaraokeClient
+@inject ISnackbar Snackbar
+
+<div class="nk-search-panel">
+    <div class="d-flex gap-2 align-center mb-2">
+        <MudTextField Value="_query"
+                      ValueChanged="(string val) => OnQueryChangedAsync(val)"
+                      Placeholder="Search song, artist, or paste YouTube URL..."
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Immediate="true"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Clearable="true"
+                      OnKeyDown="HandleSearchKeyDownAsync"
+                      Style="flex: 1;" />
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Size="Size.Small"
+                   Disabled="_searching"
+                   OnClick="() => ExecuteSearchAsync(false, null)"
+                   Style="min-height: 40px;">
+            Go
+        </MudButton>
+    </div>
+
+    <div class="d-flex align-center justify-space-between gap-2 flex-wrap mb-2">
+        <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary">
+            <MudButton Variant="@(_mode == "karaoke" ? Variant.Filled : Variant.Outlined)"
+                       OnClick="@(() => SetModeAsync("karaoke"))">Karaoke</MudButton>
+            <MudButton Variant="@(_mode == "all" ? Variant.Filled : Variant.Outlined)"
+                       OnClick="@(() => SetModeAsync("all"))">All</MudButton>
+            <MudButton Variant="@(_mode == "listen" ? Variant.Filled : Variant.Outlined)"
+                       OnClick="@(() => SetModeAsync("listen"))">Listen</MudButton>
+        </MudButtonGroup>
+
+        @if (_searchResponse is not null)
+        {
+            <MudChip T="string"
+                     Size="Size.Small"
+                     Color="@(_searchResponse.FromLibrary ? Color.Success : Color.Secondary)"
+                     Variant="Variant.Text">
+                @(_searchResponse.FromLibrary ? "Local Library" : _searchResponse.Provider)
+                @if (_searchResponse.HiddenCount > 0)
+                {
+                    <span> • @_searchResponse.HiddenCount blocked</span>
+                }
+            </MudChip>
+        }
+    </div>
+
+    @if (_suggestions.Count > 0)
+    {
+        <div class="mb-2" style="background: #0F1322; border: 1px solid rgba(34,211,238,0.28); border-radius: 10px; overflow: hidden;">
+            @foreach (var suggestion in _suggestions)
+            {
+                <button type="button"
+                        @onclick="() => SelectSuggestionAsync(suggestion)"
+                        style="width:100%; text-align:left; padding:8px 12px; background:transparent; border:none; border-bottom:1px solid rgba(255,255,255,0.06); color:#F8FAFC; cursor:pointer; font-size:0.85rem;">
+                    @suggestion
+                </button>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(_directVideoId))
+    {
+        <MudPaper Elevation="0" Class="pa-2 mb-2 d-flex align-center justify-space-between gap-2"
+                  Style="background: rgba(34,211,238,0.08); border: 1px solid rgba(34,211,238,0.35); border-radius: 10px;">
+            <div style="min-width: 0; flex: 1;">
+                <MudText Typo="Typo.caption" Style="color: #22D3EE; font-weight: 700;">YOUTUBE LINK DETECTED</MudText>
+                <MudText Typo="Typo.body2" Style="color: #F8FAFC;" Class="nk-tabular">@_directVideoId</MudText>
+            </div>
+            <div class="d-flex gap-1">
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                           OnClick="() => EnqueueDirectAsync(false)">+ Queue</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary"
+                           OnClick="() => EnqueueDirectAsync(true)">Next</MudButton>
+            </div>
+        </MudPaper>
+    }
+
+    @if (_searching)
+    {
+        <div class="d-flex justify-center py-4">
+            <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Small" />
+        </div>
+    }
+    else if (_results.Count > 0)
+    {
+        <div class="d-flex flex-column gap-2" style="max-height: 360px; overflow-y: auto; padding-right: 2px;">
+            @foreach (var item in _results)
+            {
+                <div class="pa-2 d-flex align-center gap-2"
+                     style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;">
+                    <img src="@(string.IsNullOrEmpty(item.ThumbnailUrl) ? $"https://i.ytimg.com/vi/{item.VideoId}/mqdefault.jpg" : item.ThumbnailUrl)"
+                         alt="@item.Title"
+                         style="width: 68px; height: 42px; object-fit: cover; border-radius: 6px; flex-shrink: 0;" />
+                    <div style="min-width: 0; flex: 1;">
+                        <MudText Typo="Typo.body2" Style="color:#F8FAFC; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            @item.Title
+                        </MudText>
+                        <MudText Typo="Typo.caption" Style="color:#94A3B8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            @item.ChannelTitle @(item.DurationSeconds > 0 ? $"• {FormatDuration(item.DurationSeconds)}" : string.Empty)
+                        </MudText>
+                    </div>
+                    <div class="d-flex gap-1" style="flex-shrink: 0;">
+                        <MudIconButton Icon="@Icons.Material.Filled.AddToQueue"
+                                       Size="Size.Small"
+                                       Color="Color.Primary"
+                                       aria-label="Add to Queue"
+                                       OnClick="() => EnqueueItemAsync(item, false)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.QueuePlayNext"
+                                       Size="Size.Small"
+                                       Color="Color.Secondary"
+                                       aria-label="Play Next"
+                                       OnClick="() => EnqueueItemAsync(item, true)" />
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="d-flex gap-2 mt-2 flex-wrap">
+            @if (_searchResponse?.FromLibrary == true && !string.IsNullOrWhiteSpace(_query))
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" FullWidth="true"
+                           StartIcon="@Icons.Material.Filled.TravelExplore"
+                           OnClick="() => ExecuteSearchAsync(true, null)">
+                    Search more on YouTube
+                </MudButton>
+            }
+            @if (!string.IsNullOrWhiteSpace(_searchResponse?.ContinuationToken))
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" FullWidth="true"
+                           OnClick="() => ExecuteSearchAsync(true, _searchResponse!.ContinuationToken)">
+                    Load more
+                </MudButton>
+            }
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(_query))
+    {
+        <MudText Typo="Typo.body2" Style="color:#94A3B8;" Class="py-2">
+            No matches found. Try "Search more on YouTube" or paste a YouTube URL.
+        </MudText>
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" FullWidth="true"
+                   StartIcon="@Icons.Material.Filled.TravelExplore"
+                   OnClick="() => ExecuteSearchAsync(true, null)">
+            Search on YouTube
+        </MudButton>
+    }
+</div>
+
+@code {
+    [Parameter] public string RoomCode { get; set; } = string.Empty;
+    [Parameter] public string RequestedBy { get; set; } = "Host";
+    [Parameter] public EventCallback OnSongAdded { get; set; }
+
+    private string _query = string.Empty;
+    private string _mode = "karaoke";
+    private string? _directVideoId;
+    private bool _searching;
+    private YouTubeSearchResponse? _searchResponse;
+    private List<YouTubeSearchItem> _results = [];
+    private List<string> _suggestions = [];
+    private CancellationTokenSource? _suggestCts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ExecuteSearchAsync(false, null);
+    }
+
+    private async Task OnQueryChangedAsync(string val)
+    {
+        _query = val;
+        _directVideoId = YouTubeUrlParser.TryExtractVideoId(val, out var vid) ? vid : null;
+
+        _suggestCts?.Cancel();
+        _suggestCts?.Dispose();
+        _suggestCts = null;
+
+        if (string.IsNullOrWhiteSpace(val) || _directVideoId is not null)
+        {
+            _suggestions.Clear();
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _suggestCts = cts;
+        try
+        {
+            await Task.Delay(220, cts.Token);
+            var items = await Http.GetFromJsonAsync<List<string>>(
+                $"/api/suggest?q={Uri.EscapeDataString(val.Trim())}", cts.Token);
+            if (!cts.Token.IsCancellationRequested)
+            {
+                _suggestions = items ?? [];
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
+            _suggestions.Clear();
+        }
+    }
+
+    private async Task HandleSearchKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            _suggestions.Clear();
+            await ExecuteSearchAsync(false, null);
+        }
+    }
+
+    private async Task SelectSuggestionAsync(string suggestion)
+    {
+        _query = suggestion;
+        _suggestions.Clear();
+        await ExecuteSearchAsync(false, null);
+    }
+
+    private Task SetModeAsync(string mode)
+    {
+        _mode = mode;
+        return ExecuteSearchAsync(false, null);
+    }
+
+    private async Task ExecuteSearchAsync(bool more, string? continuation)
+    {
+        _suggestions.Clear();
+        _searching = true;
+        try
+        {
+            var url = $"/api/yt/search?q={Uri.EscapeDataString(_query.Trim())}&mode={Uri.EscapeDataString(_mode)}&more={(more ? 1 : 0)}";
+            if (!string.IsNullOrWhiteSpace(continuation))
+            {
+                url += $"&continuation={Uri.EscapeDataString(continuation)}";
+            }
+
+            var res = await Http.GetFromJsonAsync<YouTubeSearchResponse>(url);
+            _searchResponse = res;
+            if (continuation is not null && res?.Items is not null)
+            {
+                _results.AddRange(res.Items);
+            }
+            else
+            {
+                _results = res?.Items ?? [];
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Search failed: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _searching = false;
+        }
+    }
+
+    private async Task EnqueueItemAsync(YouTubeSearchItem item, bool playNext)
+    {
+        var res = await KaraokeClient.EnqueueSongAsync(new EnqueueSongRequest
+        {
+            RoomCode = RoomCode,
+            YouTubeInput = item.VideoId,
+            Title = item.Title,
+            RequestedBy = string.IsNullOrWhiteSpace(RequestedBy) ? "Host" : RequestedBy.Trim(),
+            PlayNext = playNext,
+            DurationSeconds = item.DurationSeconds
+        });
+
+        if (res.Success)
+        {
+            Snackbar.Add(playNext ? $"Playing next: {item.Title}" : $"Queued: {item.Title}", Severity.Success);
+            await OnSongAdded.InvokeAsync();
+        }
+        else
+        {
+            Snackbar.Add(res.Error ?? "Failed to queue song.", Severity.Error);
+        }
+    }
+
+    private async Task EnqueueDirectAsync(bool playNext)
+    {
+        if (string.IsNullOrEmpty(_directVideoId)) return;
+
+        var res = await KaraokeClient.EnqueueSongAsync(new EnqueueSongRequest
+        {
+            RoomCode = RoomCode,
+            YouTubeInput = _directVideoId,
+            RequestedBy = string.IsNullOrWhiteSpace(RequestedBy) ? "Host" : RequestedBy.Trim(),
+            PlayNext = playNext
+        });
+
+        if (res.Success)
+        {
+            Snackbar.Add(playNext ? "Added to Play Next!" : "Added to queue!", Severity.Success);
+            _query = string.Empty;
+            _directVideoId = null;
+            await OnSongAdded.InvokeAsync();
+        }
+        else
+        {
+            Snackbar.Add(res.Error ?? "Failed to queue song.", Severity.Error);
+        }
+    }
+
+    private static string FormatDuration(int totalSeconds)
+    {
+        if (totalSeconds <= 0) return string.Empty;
+        var ts = TimeSpan.FromSeconds(totalSeconds);
+        return ts.TotalHours >= 1
+            ? $"{(int)ts.TotalHours}:{ts.Minutes:D2}:{ts.Seconds:D2}"
+            : $"{ts.Minutes}:{ts.Seconds:D2}";
+    }
+
+    public void Dispose()
+    {
+        _suggestCts?.Cancel();
+        _suggestCts?.Dispose();
+    }
+}

@@ -3,6 +3,7 @@
 @inject KaraokeClientService KaraokeClient
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject HttpClient Http
 
 <PageTitle>Room @RoomCode | Nitk Karaoke Screen</PageTitle>
 
@@ -228,7 +229,9 @@
                     </div>
                 }
 
-                <div id="yt-player-host" style="width:100%;height:100%;@(_room?.CurrentSong is null ? "display:none;" : "")"></div>
+                <div style="width:100%;height:100%;@(_room?.CurrentSong is null ? "display:none;" : "")">
+                    <div id="yt-player-host" style="width:100%;height:100%;"></div>
+                </div>
 
                 <!-- Autoplay Gate Overlay -->
                 @if (_autoplayBlocked && _room?.CurrentSong is not null && _videoErrorCode is null)
@@ -458,6 +461,10 @@
                             Intro/Outro
                         </MudButton>
 
+                        <MudIconButton Icon="@Icons.Material.Filled.Search"
+                                       Color="Color.Secondary"
+                                       title="Search & Add Song"
+                                       OnClick="OpenSearchTab" />
                         <MudIconButton Icon="@Icons.Material.Filled.Fullscreen"
                                        Color="Color.Inherit"
                                        title="Toggle Fullscreen (F)"
@@ -493,36 +500,48 @@
                 </MudText>
             </MudPaper>
 
-            <ReactionRail Class="mb-3" Style="height: 180px;" />
+            <ReactionRail Class="mb-3" Style="height: 150px;" />
 
             <MudPaper Elevation="0" Class="pa-3 nk-side-card">
-                <MudText Typo="Typo.h6" Class="mb-2 karaoke-title" Style="color:#F8FAFC;">
-                    Up Next (@(_room?.Queue.Count ?? 0))
-                </MudText>
-                @if (_room?.Queue is { Count: > 0 })
-                {
-                    <MudList T="SongItem" Dense="true">
-                        @foreach (var song in _room.Queue)
-                        {
-                            <MudListItem>
-                                <div class="d-flex justify-space-between align-center" style="width:100%;">
-                                    <div style="overflow:hidden;text-overflow:ellipsis;">
-                                        <MudText Typo="Typo.body2" Style="color:#F8FAFC;">@song.Title</MudText>
-                                        <MudText Typo="Typo.caption" Style="color:#94A3B8;">by @song.RequestedBy</MudText>
-                                    </div>
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                                   Size="Size.Small"
-                                                   Color="Color.Error"
-                                                   OnClick="() => RemoveSongAsync(song.Id)" />
-                                </div>
-                            </MudListItem>
-                        }
-                    </MudList>
-                }
-                else
-                {
-                    <MudText Typo="Typo.body2" Style="color:#94A3B8;">Queue is empty.</MudText>
-                }
+                <MudTabs @bind-ActivePanelIndex="_sidebarTabIndex"
+                         Elevation="0"
+                         Rounded="true"
+                         Color="Color.Transparent"
+                         SliderColor="Color.Secondary">
+                    <MudTabPanel Text="Search" Icon="@Icons.Material.Filled.Search">
+                        <div class="pt-3">
+                            <SongSearchPanel RoomCode="@RoomCode" RequestedBy="Host" />
+                        </div>
+                    </MudTabPanel>
+                    <MudTabPanel Text="@($"Up Next ({_room?.Queue.Count ?? 0})")" Icon="@Icons.Material.Filled.QueueMusic">
+                        <div class="pt-2">
+                            @if (_room?.Queue is { Count: > 0 })
+                            {
+                                <MudList T="SongItem" Dense="true">
+                                    @foreach (var song in _room.Queue)
+                                    {
+                                        <MudListItem>
+                                            <div class="d-flex justify-space-between align-center" style="width:100%;">
+                                                <div style="overflow:hidden;text-overflow:ellipsis;">
+                                                    <MudText Typo="Typo.body2" Style="color:#F8FAFC;">@song.Title</MudText>
+                                                    <MudText Typo="Typo.caption" Style="color:#94A3B8;">by @song.RequestedBy</MudText>
+                                                </div>
+                                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                               Size="Size.Small"
+                                                               Color="Color.Error"
+                                                               OnClick="() => RemoveSongAsync(song.Id)" />
+                                            </div>
+                                        </MudListItem>
+                                    }
+                                </MudList>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.body2" Style="color:#94A3B8;">Queue is empty. Switch to Search to add songs!</MudText>
+                            }
+                        </div>
+                    </MudTabPanel>
+                </MudTabs>
             </MudPaper>
         </MudItem>
     }
@@ -540,6 +559,13 @@
     private KaraokeRoomInfo? _room;
     private string? _error;
     private string _qrDataUri = string.Empty;
+    private int _sidebarTabIndex;
+
+    private void OpenSearchTab()
+    {
+        _showSidebar = true;
+        _sidebarTabIndex = 0;
+    }
     private string? _loadedVideoId;
     private bool _showSidebar = true;
     private bool _showUpNextBanner;
@@ -632,6 +658,7 @@
                 }
             }
 
+            StateHasChanged();
             await SyncVideoIfNeededAsync();
             StartPlayerMonitor();
             StateHasChanged();
@@ -719,6 +746,7 @@
         _room = room;
         _ = InvokeAsync(async () =>
         {
+            StateHasChanged();
             await SyncVideoIfNeededAsync();
             StateHasChanged();
         });
@@ -814,6 +842,12 @@
     [JSInvokable]
     public void OnVideoError(int errorCode)
     {
+        if (errorCode is 100 or 101 or 150 && !string.IsNullOrWhiteSpace(_room?.CurrentSong?.YouTubeVideoId))
+        {
+            var blockedId = _room.CurrentSong.YouTubeVideoId;
+            _ = Http.PostAsync($"/api/yt/blocked/{Uri.EscapeDataString(blockedId)}", null);
+        }
+
         _videoErrorCode = errorCode;
         _videoErrorMessage = GetYouTubeErrorMessage(errorCode);
         _errorAutoSkipSeconds = 5;

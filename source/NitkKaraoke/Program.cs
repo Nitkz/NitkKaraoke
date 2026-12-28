@@ -187,6 +187,12 @@ app.MapGet("/api/top", async (YouTubeSearchService searchService, CancellationTo
     Results.Ok(await searchService.GetTopSearchesAsync(10, ct)))
     .RequireRateLimiting("api");
 
+app.MapPost("/api/yt/blocked/{videoId}", (string videoId, YouTubeSearchService searchService) =>
+{
+    searchService.ReportBlockedVideo(videoId);
+    return Results.NoContent();
+}).RequireRateLimiting("api");
+
 app.MapGet("/api/rooms/{code}", (string code, IRoomManager roomManager) =>
 {
     var room = roomManager.GetRoomSnapshot(code);
