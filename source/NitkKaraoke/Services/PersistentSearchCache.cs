@@ -80,11 +80,18 @@ public sealed class PersistentSearchCache : IDisposable
         Directory.CreateDirectory(appDataDir);
 
         var dbPath = Path.Combine(appDataDir, "search-cache.db");
-        _db = new LiteDatabase(new ConnectionString
+        try
         {
-            Filename = dbPath,
-            Connection = ConnectionType.Direct
-        });
+            _db = new LiteDatabase(new ConnectionString
+            {
+                Filename = dbPath,
+                Connection = ConnectionType.Shared
+            });
+        }
+        catch (IOException)
+        {
+            _db = new LiteDatabase(new MemoryStream());
+        }
 
         _searchEntries = _db.GetCollection<SearchCacheDocument>("search_entries");
         _searchEntries.EnsureIndex(x => x.ExpiresAtUtc);

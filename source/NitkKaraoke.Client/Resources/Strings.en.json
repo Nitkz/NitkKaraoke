@@ -135,6 +135,11 @@
   "Screen.Connected": "Connected",
   "Screen.Reconnecting": "Reconnecting...",
   "Screen.Disconnected": "Disconnected",
+  "Screen.YtError2": "Invalid YouTube video ID or request parameter.",
+  "Screen.YtError5": "The video cannot be played in the HTML5 player.",
+  "Screen.YtError100": "This video was not found, removed, or marked private.",
+  "Screen.YtErrorEmbed": "The video owner does not allow playback in embedded players. Please choose another version.",
+  "Screen.YtErrorOther": "An unexpected YouTube playback error occurred.",
 
   "Search.Placeholder": "Search song, artist, or paste YouTube URL...",
   "Search.Go": "Go",

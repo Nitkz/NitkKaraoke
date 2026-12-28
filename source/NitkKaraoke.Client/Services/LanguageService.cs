@@ -300,6 +300,11 @@ public sealed class LanguageService
         ["Screen.Connected"] = "เชื่อมต่อแล้ว",
         ["Screen.Reconnecting"] = "กำลังเชื่อมต่อใหม่...",
         ["Screen.Disconnected"] = "ขาดการเชื่อมต่อ",
+        ["Screen.YtError2"] = "รหัสวิดีโอ YouTube หรือพารามิเตอร์ไม่ถูกต้อง",
+        ["Screen.YtError5"] = "ไม่สามารถเล่นวิดีโอนี้ในตัวเล่น HTML5 ได้",
+        ["Screen.YtError100"] = "ไม่พบวิดีโอนี้ ถูกลบ หรือตั้งเป็นส่วนตัว",
+        ["Screen.YtErrorEmbed"] = "เจ้าของวิดีโอไม่อนุญาตให้เล่นในตัวเล่นแบบฝัง (กรุณาเลือกเวอร์ชันอื่น)",
+        ["Screen.YtErrorOther"] = "เกิดข้อผิดพลาดที่ไม่คาดคิดในการเล่นวิดีโอ YouTube",
 
         ["Search.Placeholder"] = "ค้นหาชื่อเพลง ศิลปิน หรือวางลิงก์ YouTube...",
         ["Search.Go"] = "ค้นหา",
@@ -594,6 +599,11 @@ public sealed class LanguageService
         ["Screen.Connected"] = "Connected",
         ["Screen.Reconnecting"] = "Reconnecting...",
         ["Screen.Disconnected"] = "Disconnected",
+        ["Screen.YtError2"] = "Invalid YouTube video ID or request parameter.",
+        ["Screen.YtError5"] = "The video cannot be played in the HTML5 player.",
+        ["Screen.YtError100"] = "This video was not found, removed, or marked private.",
+        ["Screen.YtErrorEmbed"] = "The video owner does not allow playback in embedded players. Please choose another version.",
+        ["Screen.YtErrorOther"] = "An unexpected YouTube playback error occurred.",
 
         ["Search.Placeholder"] = "Search song, artist, or paste YouTube URL...",
         ["Search.Go"] = "Go",

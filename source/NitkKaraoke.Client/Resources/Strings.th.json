@@ -135,6 +135,11 @@
   "Screen.Connected": "เชื่อมต่อแล้ว",
   "Screen.Reconnecting": "กำลังเชื่อมต่อใหม่...",
   "Screen.Disconnected": "ขาดการเชื่อมต่อ",
+  "Screen.YtError2": "รหัสวิดีโอ YouTube หรือพารามิเตอร์ไม่ถูกต้อง",
+  "Screen.YtError5": "ไม่สามารถเล่นวิดีโอนี้ในตัวเล่น HTML5 ได้",
+  "Screen.YtError100": "ไม่พบวิดีโอนี้ ถูกลบ หรือตั้งเป็นส่วนตัว",
+  "Screen.YtErrorEmbed": "เจ้าของวิดีโอไม่อนุญาตให้เล่นในตัวเล่นแบบฝัง (กรุณาเลือกเวอร์ชันอื่น)",
+  "Screen.YtErrorOther": "เกิดข้อผิดพลาดที่ไม่คาดคิดในการเล่นวิดีโอ YouTube",
 
   "Search.Placeholder": "ค้นหาชื่อเพลง ศิลปิน หรือวางลิงก์ YouTube...",
   "Search.Go": "ค้นหา",

@@ -3,13 +3,14 @@ using NitkKaraoke.Services;
 using NitkKaraoke.Shared.Contracts;
 using NitkKaraoke.Shared.Enums;
 using NitkKaraoke.Shared.Models;
+using NitkKaraoke.Shared.Services;
 
 namespace NitkKaraoke.Hubs;
 
 /// <summary>
 /// SignalR Hub for real-time synchronization between TV/PC screen and mobile remotes.
 /// </summary>
-public sealed class KaraokeHub(IRoomManager roomManager, RoomLibraryTracker libraryTracker) : Hub<IKaraokeClient>, IKaraokeHub
+public sealed class KaraokeHub(IRoomManager roomManager, RoomLibraryTracker libraryTracker, PersistentSearchCache searchCache) : Hub<IKaraokeClient>, IKaraokeHub
 {
     private static string GroupName(string roomCode) => $"room:{roomCode.Trim().ToUpperInvariant()}";
 
@@ -71,6 +72,12 @@ public sealed class KaraokeHub(IRoomManager roomManager, RoomLibraryTracker libr
 
     public async Task<RoomActionResult> EnqueueSong(EnqueueSongRequest request)
     {
+        if (YouTubeUrlParser.TryExtractVideoId(request.YouTubeInput, out var videoId) &&
+            searchCache.IsVideoBlocked(videoId))
+        {
+            return RoomActionResult.Fail("This video cannot be played in embedded players (Error 150). Please choose another version.");
+        }
+
         var prevId = roomManager.GetRoomSnapshot(request.RoomCode)?.CurrentSong?.Id;
         var result = await roomManager.EnqueueSongAsync(Context.ConnectionId, request);
         if (result.Success && result.Room is not null)

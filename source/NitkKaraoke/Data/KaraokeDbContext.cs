@@ -388,11 +388,18 @@ public sealed class OptionalPersistenceService : IDisposable
         Directory.CreateDirectory(appDataDir);
         var dbPath = Path.Combine(appDataDir, "feedback.db");
 
-        _feedbackDb = new LiteDatabase(new ConnectionString
+        try
         {
-            Filename = dbPath,
-            Connection = ConnectionType.Direct
-        });
+            _feedbackDb = new LiteDatabase(new ConnectionString
+            {
+                Filename = dbPath,
+                Connection = ConnectionType.Shared
+            });
+        }
+        catch (IOException)
+        {
+            _feedbackDb = new LiteDatabase(new MemoryStream());
+        }
 
         var legacyJsonlPath = Path.Combine(appDataDir, "feedback.jsonl");
         MigrateLegacyFeedbackJsonl(_feedbackDb, legacyJsonlPath);

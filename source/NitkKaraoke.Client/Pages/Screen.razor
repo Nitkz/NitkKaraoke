@@ -1142,13 +1142,13 @@
             : $"{ts.Minutes}:{ts.Seconds:D2}";
     }
 
-    private static string GetYouTubeErrorMessage(int code) => code switch
+    private string GetYouTubeErrorMessage(int code) => code switch
     {
-        2 => "Invalid YouTube video ID or request parameter.",
-        5 => "The video cannot be played in the HTML5 player.",
-        100 => "This video was not found, removed, or marked private.",
-        101 or 150 => "The video owner does not allow playback in embedded players.",
-        _ => "An unexpected YouTube playback error occurred."
+        2 => Lang.T("Screen.YtError2"),
+        5 => Lang.T("Screen.YtError5"),
+        100 => Lang.T("Screen.YtError100"),
+        101 or 150 => Lang.T("Screen.YtErrorEmbed"),
+        _ => Lang.T("Screen.YtErrorOther")
     };
 
     public async ValueTask DisposeAsync()
