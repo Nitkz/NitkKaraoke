@@ -7,8 +7,9 @@
 @inject IJSRuntime JS
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
+@inject LanguageService Lang
 
-<PageTitle>Remote @RoomCode | Nitk Karaoke</PageTitle>
+<PageTitle>@Lang.T("Remote.PageTitle", RoomCode.ToUpperInvariant())</PageTitle>
 
 <style>
     .nk-remote-header {
@@ -83,7 +84,7 @@
                 @RoomCode.ToUpperInvariant()
             </MudText>
             <MudChip T="string" Size="Size.Small" Color="@ConnectionColor" Variant="Variant.Outlined">
-                @_connectionState
+                @ConnectionLabel
             </MudChip>
             <MudChip T="string"
                      Size="Size.Small"
@@ -101,11 +102,11 @@
                        Color="Color.Secondary"
                        StartIcon="@Icons.Material.Filled.Cast"
                        OnClick="OpenSendToTvDialogAsync">
-                Send to TV
+                @Lang.T("Remote.SendToTv")
             </MudButton>
             <MudTextField Value="_requestedBy"
                           ValueChanged="(string val) => OnRequestedByChangedAsync(val)"
-                          Placeholder="Your Name"
+                          Placeholder="@Lang.T("Remote.YourName")"
                           Variant="Variant.Outlined"
                           Margin="Margin.Dense"
                           Style="max-width: 150px;"
@@ -125,7 +126,7 @@
     <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-2">
         <div style="min-width: 0; flex: 1;">
             <MudText Typo="Typo.caption" Style="color: var(--nk-primary); font-weight: 700; letter-spacing: 0.06em;">
-                NOW PLAYING
+                @Lang.T("Screen.NowPlaying")
             </MudText>
             @if (_room?.CurrentSong is not null)
             {
@@ -133,7 +134,7 @@
                     @_room.CurrentSong.Title
                 </MudText>
                 <MudText Typo="Typo.caption" Style="color: var(--nk-text-secondary);">
-                    Requested by @_room.CurrentSong.RequestedBy
+                    @Lang.T("Screen.RequestedBy", _room.CurrentSong.RequestedBy)
                     @if (_room.CurrentSong.DurationSeconds > 0)
                     {
                         <span> • @FormatDuration(_room.CurrentSong.DurationSeconds)</span>
@@ -142,7 +143,7 @@
             }
             else
             {
-                <MudText Typo="Typo.body2" Style="color: var(--nk-text-secondary);">Nothing playing right now — queue a track below!</MudText>
+                <MudText Typo="Typo.body2" Style="color: var(--nk-text-secondary);">@Lang.T("Remote.NothingPlaying")</MudText>
             }
         </div>
 
@@ -150,26 +151,26 @@
             <MudIconButton Icon="@Icons.Material.Filled.Replay10"
                            Size="Size.Small"
                            Class="nk-touch-btn"
-                           title="Back 10s"
+                           title="@Lang.T("Remote.Back10s")"
                            Disabled="@(_room?.CurrentSong is null)"
                            OnClick="() => NudgeSeek(-10)" />
             <MudIconButton Icon="@(_room?.PlaybackState == PlaybackState.Playing ? Icons.Material.Filled.Pause : Icons.Material.Filled.PlayArrow)"
                            Color="Color.Secondary"
                            Variant="Variant.Outlined"
                            Class="nk-touch-btn"
-                           title="Play / Pause"
+                           title="@Lang.T("Remote.PlayPause")"
                            OnClick="TogglePlayPauseAsync" />
             <MudIconButton Icon="@Icons.Material.Filled.Forward10"
                            Size="Size.Small"
                            Class="nk-touch-btn"
-                           title="Forward 10s"
+                           title="@Lang.T("Remote.Forward10s")"
                            Disabled="@(_room?.CurrentSong is null)"
                            OnClick="() => NudgeSeek(10)" />
             <MudIconButton Icon="@Icons.Material.Filled.SkipNext"
                            Color="Color.Primary"
                            Variant="Variant.Filled"
                            Class="nk-touch-btn"
-                           title="Next Song"
+                           title="@Lang.T("Screen.NextSong")"
                            OnClick="() => KaraokeClient.NextSongAsync(RoomCode)" />
         </div>
     </div>
@@ -208,15 +209,15 @@
             <MudDivider Vertical="true" FlexItem="true" Class="mx-1" />
             <MudIconButton Icon="@Icons.Material.Filled.VolumeDown"
                            Size="Size.Small"
-                           title="Volume Down"
+                           title="@Lang.T("Remote.VolumeDown")"
                            OnClick="() => KaraokeClient.SendVolumeCommandAsync(RoomCode, -10, false)" />
             <MudIconButton Icon="@Icons.Material.Filled.VolumeOff"
                            Size="Size.Small"
-                           title="Mute / Unmute"
+                           title="@Lang.T("Remote.MuteUnmute")"
                            OnClick="() => KaraokeClient.SendVolumeCommandAsync(RoomCode, 0, true)" />
             <MudIconButton Icon="@Icons.Material.Filled.VolumeUp"
                            Size="Size.Small"
-                           title="Volume Up"
+                           title="@Lang.T("Remote.VolumeUp")"
                            OnClick="() => KaraokeClient.SendVolumeCommandAsync(RoomCode, 10, false)" />
         </div>
     </div>
@@ -232,12 +233,12 @@
          @bind-ActivePanelIndex="_activeTabIndex">
 
     <!-- TAB 1: SEARCH -->
-    <MudTabPanel Text="Search" Icon="@Icons.Material.Filled.Search">
+    <MudTabPanel Text="@Lang.T("Common.Search")" Icon="@Icons.Material.Filled.Search">
         <MudPaper Elevation="0" Class="nk-stage-card pa-3 mb-3">
             <!-- Mode Selector -->
             <div class="d-flex align-center gap-2 flex-wrap mb-3">
-                <MudText Typo="Typo.caption" Style="color: var(--nk-text-secondary);">MODE:</MudText>
-                @foreach (var modeOpt in SearchModes)
+                <MudText Typo="Typo.caption" Style="color: var(--nk-text-secondary);">@Lang.T("Remote.ModeLabel")</MudText>
+                @foreach (var modeOpt in GetSearchModes())
                 {
                     var isSelected = _searchMode == modeOpt.Key;
                     <MudChip T="string"
@@ -256,7 +257,7 @@
                     <MudTextField Value="_searchQuery"
                                   ValueChanged="(string val) => OnSearchQueryInputAsync(val)"
                                   Immediate="true"
-                                  Placeholder="Search song, artist, or paste YouTube URL/ID..."
+                                  Placeholder="@Lang.T("Search.Placeholder")"
                                   Variant="Variant.Outlined"
                                   Margin="Margin.Dense"
                                   Adornment="Adornment.Start"
@@ -285,7 +286,7 @@
                            Class="nk-touch-btn"
                            Disabled="_isSearching"
                            OnClick="() => ExecuteSearchAsync(more: false, continuation: null)">
-                    Search
+                    @Lang.T("Search.Go")
                 </MudButton>
             </div>
 
@@ -294,13 +295,13 @@
             {
                 <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2">
                     <div class="d-flex justify-space-between align-center flex-wrap gap-2" style="width: 100%;">
-                        <span>Detected YouTube ID: <b>@parsedVideoId</b></span>
+                        <span>@Lang.T("Remote.DetectedYouTubeId") <b>@parsedVideoId</b></span>
                         <div class="d-flex gap-2">
                             <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="() => QuickEnqueueVideoIdAsync(parsedVideoId, false)">
-                                + Queue
+                                @Lang.T("Search.AddQueueShort")
                             </MudButton>
                             <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" OnClick="() => QuickEnqueueVideoIdAsync(parsedVideoId, true)">
-                                Play Next
+                                @Lang.T("Remote.PlayNext")
                             </MudButton>
                         </div>
                     </div>
@@ -311,7 +312,7 @@
             @if (string.IsNullOrWhiteSpace(_searchQuery) && _topSearches.Count > 0)
             {
                 <div class="d-flex align-center gap-1 flex-wrap mt-3">
-                    <MudText Typo="Typo.caption" Style="color: var(--nk-amber);" Class="mr-1">Trending:</MudText>
+                    <MudText Typo="Typo.caption" Style="color: var(--nk-amber);" Class="mr-1">@Lang.T("Remote.Trending")</MudText>
                     @foreach (var top in _topSearches.Take(6))
                     {
                         <MudChip T="string"
@@ -338,19 +339,19 @@
                     @if (_searchResponse.FromLibrary)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">
-                            From Local Library (0 quota)
+                            @Lang.T("Remote.FromLocalLibrary")
                         </MudChip>
                     }
                     else
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Variant="Variant.Outlined">
-                            YouTube (@_searchResponse.Provider)@(_searchResponse.FromCache ? " • Cached" : "")
+                            YouTube (@_searchResponse.Provider)@(_searchResponse.FromCache ? Lang.T("Remote.Cached") : "")
                         </MudChip>
                     }
                     @if (_searchResponse.HiddenCount > 0)
                     {
                         <MudText Typo="Typo.caption" Style="color: var(--nk-text-secondary);">
-                            @_searchResponse.HiddenCount non-embeddable video(s) hidden
+                            @Lang.T("Remote.HiddenVideos", _searchResponse.HiddenCount)
                         </MudText>
                     }
                 </div>
@@ -363,7 +364,7 @@
                                StartIcon="@Icons.Material.Filled.TravelExplore"
                                Disabled="_isSearching"
                                OnClick="() => ExecuteSearchAsync(more: true, continuation: null)">
-                        Search more on YouTube
+                        @Lang.T("Search.SearchMoreYouTube")
                     </MudButton>
                 }
             </div>
@@ -372,14 +373,14 @@
             {
                 <MudPaper Elevation="0" Class="nk-stage-card pa-4 text-center">
                     <MudText Typo="Typo.body2" Style="color: var(--nk-text-secondary);" Class="mb-2">
-                        No matching tracks found.
+                        @Lang.T("Remote.NoMatches")
                     </MudText>
                     @if (!string.IsNullOrWhiteSpace(_searchQuery))
                     {
                         <MudButton Variant="Variant.Outlined"
                                    Color="Color.Secondary"
                                    OnClick="() => ExecuteSearchAsync(more: true, continuation: null)">
-                            Search YouTube
+                            @Lang.T("Search.SearchOnYouTube")
                         </MudButton>
                     }
                 </MudPaper>
@@ -413,14 +414,14 @@
                                            Color="Color.Primary"
                                            Class="nk-touch-btn"
                                            OnClick="() => EnqueueSearchItemAsync(item, false)">
-                                    + Queue
+                                    @Lang.T("Search.AddQueueShort")
                                 </MudButton>
                                 <MudIconButton Icon="@Icons.Material.Filled.VerticalAlignTop"
                                                Size="Size.Small"
                                                Color="Color.Secondary"
                                                Variant="Variant.Outlined"
                                                Class="nk-touch-btn"
-                                               title="Play Next"
+                                               title="@Lang.T("Remote.PlayNext")"
                                                OnClick="() => EnqueueSearchItemAsync(item, true)" />
                             </div>
                         </div>
@@ -434,7 +435,7 @@
                                    Color="Color.Secondary"
                                    Disabled="_isSearching"
                                    OnClick="() => ExecuteSearchAsync(more: true, continuation: _searchResponse.ContinuationToken)">
-                            Load more
+                            @Lang.T("Search.LoadMore")
                         </MudButton>
                     </div>
                 }
@@ -443,14 +444,14 @@
     </MudTabPanel>
 
     <!-- TAB 2: PLAYLISTS -->
-    <MudTabPanel Text="Playlists" Icon="@Icons.Material.Filled.LibraryMusic">
+    <MudTabPanel Text="@Lang.T("Remote.PlaylistsTab")" Icon="@Icons.Material.Filled.LibraryMusic">
         <div class="d-flex align-center gap-2 flex-wrap mb-3">
             <MudChip T="string"
                      Size="Size.Small"
                      Color="@(_selectedCategory == "All" ? Color.Primary : Color.Default)"
                      Variant="@(_selectedCategory == "All" ? Variant.Filled : Variant.Outlined)"
                      OnClick='() => _selectedCategory = "All"'>
-                All
+                @Lang.T("Search.ModeAll")
             </MudChip>
             @foreach (var cat in _playlistCategories)
             {
@@ -473,7 +474,7 @@
                             <div>
                                 <MudText Typo="Typo.subtitle1" Class="karaoke-title">@pl.Name</MudText>
                                 <MudText Typo="Typo.caption" Style="color: var(--nk-text-secondary);">
-                                    @pl.Category • @pl.Tracks.Count tracks
+                                    @Lang.T("Remote.PlaylistTracks", pl.Category, pl.Tracks.Count)
                                 </MudText>
                             </div>
                             <div class="d-flex gap-1">
@@ -481,14 +482,14 @@
                                            Variant="Variant.Filled"
                                            Color="Color.Primary"
                                            OnClick="() => EnqueuePlaylistAsync(pl, shuffle: false, maxCount: null)">
-                                    Add All
+                                    @Lang.T("Remote.AddAll")
                                 </MudButton>
                                 <MudButton Size="Size.Small"
                                            Variant="Variant.Outlined"
                                            Color="Color.Secondary"
                                            StartIcon="@Icons.Material.Filled.Shuffle"
                                            OnClick="() => EnqueuePlaylistAsync(pl, shuffle: true, maxCount: 10)">
-                                    Shuffle 10
+                                    @Lang.T("Remote.Shuffle10")
                                 </MudButton>
                             </div>
                         </div>
@@ -503,18 +504,18 @@
     </MudTabPanel>
 
     <!-- TAB 3: QUEUE -->
-    <MudTabPanel Text="@($"Queue ({_room?.Queue.Count ?? 0})")" Icon="@Icons.Material.Filled.QueueMusic">
+    <MudTabPanel Text="@Lang.T("Remote.QueueCountTab", _room?.Queue.Count ?? 0)" Icon="@Icons.Material.Filled.QueueMusic">
         @if (_room?.CanUndo == true)
         {
             <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
                 <div class="d-flex justify-space-between align-center" style="width: 100%;">
-                    <span>Queue modified.</span>
+                    <span>@Lang.T("Remote.QueueModified")</span>
                     <MudButton Size="Size.Small"
                                Variant="Variant.Filled"
                                Color="Color.Warning"
                                StartIcon="@Icons.Material.Filled.Undo"
                                OnClick="UndoLastActionAsync">
-                        Undo
+                        @Lang.T("Remote.Undo")
                     </MudButton>
                 </div>
             </MudAlert>
@@ -524,10 +525,10 @@
             <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-3">
                 <div>
                     <MudText Typo="Typo.subtitle1" Class="karaoke-title">
-                        Up Next (@(_room?.Queue.Count ?? 0))
+                        @Lang.T("Screen.UpNextCount", _room?.Queue.Count ?? 0)
                     </MudText>
                     <MudText Typo="Typo.caption" Class="nk-tabular" Style="color: var(--nk-text-secondary);">
-                        Est. Wait Time: @FormatDuration(_room?.TotalQueuedDurationSeconds ?? 0)
+                        @Lang.T("Remote.EstWaitTime", FormatDuration(_room?.TotalQueuedDurationSeconds ?? 0))
                     </MudText>
                 </div>
 
@@ -537,7 +538,7 @@
                                Color="Color.Secondary"
                                StartIcon="@Icons.Material.Filled.Shuffle"
                                OnClick="ToggleShuffleAsync">
-                        Shuffle
+                        @Lang.T("Remote.Shuffle")
                     </MudButton>
                     <MudButton Size="Size.Small"
                                Variant="Variant.Outlined"
@@ -545,7 +546,7 @@
                                StartIcon="@Icons.Material.Filled.DeleteSweep"
                                Disabled="@((_room?.Queue.Count ?? 0) == 0)"
                                OnClick="ClearQueueAsync">
-                        Clear Queue
+                        @Lang.T("Remote.ClearQueue")
                     </MudButton>
                 </div>
             </div>
@@ -560,14 +561,14 @@
                                 <div class="d-flex align-center gap-1">
                                     @if (song.IsPinned)
                                     {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Variant="Variant.Filled">Next</MudChip>
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Variant="Variant.Filled">@Lang.T("Common.Next")</MudChip>
                                     }
                                     <MudText Typo="Typo.body2" Style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                         @song.Title
                                     </MudText>
                                 </div>
                                 <MudText Typo="Typo.caption" Style="color: var(--nk-text-secondary);">
-                                    by @song.RequestedBy
+                                    @Lang.T("Screen.RequestedBy", song.RequestedBy)
                                     @if (song.DurationSeconds > 0)
                                     {
                                         <span> • @FormatDuration(song.DurationSeconds)</span>
@@ -579,16 +580,16 @@
                                 <MudIconButton Icon="@Icons.Material.Filled.PlayArrow"
                                                Size="Size.Small"
                                                Color="Color.Primary"
-                                               title="Play Now"
+                                               title="@Lang.T("Remote.PlayNow")"
                                                OnClick="() => InvokeHostActionAsync(() => KaraokeClient.PlayNowAsync(RoomCode, song.Id))" />
                                 <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward"
                                                Size="Size.Small"
-                                               title="Move Up"
+                                               title="@Lang.T("Remote.MoveUp")"
                                                OnClick="() => InvokeHostActionAsync(() => KaraokeClient.MoveSongUpAsync(RoomCode, song.Id))" />
                                 <MudIconButton Icon="@Icons.Material.Filled.Delete"
                                                Size="Size.Small"
                                                Color="Color.Error"
-                                               title="Remove"
+                                               title="@Lang.T("Common.Remove")"
                                                OnClick="() => InvokeHostActionAsync(() => KaraokeClient.RemoveSongAsync(RoomCode, song.Id))" />
                             </div>
                         </div>
@@ -597,30 +598,30 @@
             }
             else
             {
-                <MudText Typo="Typo.body2" Style="color: var(--nk-text-secondary);">Queue is empty.</MudText>
+                <MudText Typo="Typo.body2" Style="color: var(--nk-text-secondary);">@Lang.T("Remote.QueueEmpty")</MudText>
             }
         </MudPaper>
     </MudTabPanel>
 
     <!-- TAB 4: REMOTE -->
-    <MudTabPanel Text="Remote" Icon="@Icons.Material.Filled.SettingsRemote">
+    <MudTabPanel Text="@Lang.T("Remote.RemoteTab")" Icon="@Icons.Material.Filled.SettingsRemote">
         <MudGrid Spacing="2">
             <MudItem xs="12" md="6">
                 <MudPaper Elevation="0" Class="nk-stage-card pa-3">
-                    <MudText Typo="Typo.subtitle1" Class="karaoke-title mb-3">Stage Transport</MudText>
+                    <MudText Typo="Typo.subtitle1" Class="karaoke-title mb-3">@Lang.T("Remote.StageTransport")</MudText>
                     <MudGrid Spacing="2">
                         <MudItem xs="6">
                             <MudButton FullWidth="true" Variant="Variant.Outlined" Color="Color.Secondary" Class="nk-touch-btn"
                                        StartIcon="@Icons.Material.Filled.PlayArrow"
                                        OnClick="() => KaraokeClient.SetPlaybackStateAsync(RoomCode, PlaybackState.Playing)">
-                                Play
+                                @Lang.T("Screen.Play")
                             </MudButton>
                         </MudItem>
                         <MudItem xs="6">
                             <MudButton FullWidth="true" Variant="Variant.Outlined" Color="Color.Warning" Class="nk-touch-btn"
                                        StartIcon="@Icons.Material.Filled.Pause"
                                        OnClick="() => KaraokeClient.SetPlaybackStateAsync(RoomCode, PlaybackState.Paused)">
-                                Pause
+                                @Lang.T("Screen.Pause")
                             </MudButton>
                         </MudItem>
                         <MudItem xs="6">
@@ -641,7 +642,7 @@
                             <MudButton FullWidth="true" Variant="Variant.Filled" Color="Color.Primary" Class="nk-touch-btn"
                                        StartIcon="@Icons.Material.Filled.SkipNext"
                                        OnClick="() => KaraokeClient.NextSongAsync(RoomCode)">
-                                Skip to Next Song
+                                @Lang.T("Remote.SkipToNext")
                             </MudButton>
                         </MudItem>
                     </MudGrid>
@@ -650,28 +651,28 @@
 
             <MudItem xs="12" md="6">
                 <MudPaper Elevation="0" Class="nk-stage-card pa-3">
-                    <MudText Typo="Typo.subtitle1" Class="karaoke-title mb-3">Quick Add by YouTube URL / ID</MudText>
+                    <MudText Typo="Typo.subtitle1" Class="karaoke-title mb-3">@Lang.T("Remote.QuickAddTitle")</MudText>
                     <MudTextField Value="_youtubeInput"
                                   ValueChanged="(string val) => OnYouTubeInputChangedAsync(val)"
-                                  Label="YouTube URL or Video ID"
+                                  Label="@Lang.T("Remote.YouTubeUrlLabel")"
                                   Placeholder="https://youtu.be/... or 11-char ID"
                                   Variant="Variant.Outlined"
                                   Margin="Margin.Dense"
                                   Class="mb-2" />
                     <MudTextField @bind-Value="_customTitle"
-                                  Label="Song Title (auto-resolved if blank)"
+                                  Label="@Lang.T("Remote.SongTitleLabel")"
                                   Variant="Variant.Outlined"
                                   Margin="Margin.Dense"
-                                  HelperText="@(_resolvingTitle ? "Resolving title from YouTube..." : null)"
+                                  HelperText="@(_resolvingTitle ? Lang.T("Remote.ResolvingTitle") : null)"
                                   Class="mb-3" />
                     <div class="d-flex gap-2">
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="nk-touch-btn"
                                    OnClick="() => AddCustomSongAsync(false)">
-                            + Queue
+                            @Lang.T("Search.AddQueueShort")
                         </MudButton>
                         <MudButton Variant="Variant.Outlined" Color="Color.Secondary" FullWidth="true" Class="nk-touch-btn"
                                    OnClick="() => AddCustomSongAsync(true)">
-                            Play Next
+                            @Lang.T("Remote.PlayNext")
                         </MudButton>
                     </div>
                 </MudPaper>
@@ -680,7 +681,7 @@
     </MudTabPanel>
 
     <!-- TAB 5: PARTY FX (Stickers & DJ Soundboard) -->
-    <MudTabPanel Text="Party" Icon="@Icons.Material.Filled.Celebration">
+    <MudTabPanel Text="@Lang.T("Remote.PartyShortTab")" Icon="@Icons.Material.Filled.Celebration">
         <MudGrid Spacing="3">
             <MudItem xs="12">
                 <ReactionBar RoomCode="@RoomCode"
@@ -695,7 +696,7 @@
     </MudTabPanel>
 
     <!-- TAB 6: LIBRARY -->
-    <MudTabPanel Text="Library" Icon="@Icons.Material.Filled.Favorite">
+    <MudTabPanel Text="@Lang.T("Remote.LibraryTab")" Icon="@Icons.Material.Filled.Favorite">
         <LibraryPanel Library="KaraokeClient.CurrentLibrary"
                       OnRequeueTrack="HandleRequeueFavoriteAsync"
                       OnToggleFavorite="HandleToggleFavoriteAsync"
@@ -709,19 +710,19 @@
         <MudPaper Elevation="8" Class="nk-stage-card pa-5" Style="width: 320px; max-width: 92vw;">
             <div class="d-flex justify-space-between align-center mb-2">
                 <MudText Typo="Typo.h6" Class="karaoke-title" Style="color: var(--nk-amber);">
-                    @(KaraokeClient.IsHostUnlocked ? "Host Controls Unlocked" : "Unlock Host Controls")
+                    @(KaraokeClient.IsHostUnlocked ? Lang.T("Remote.HostControlsUnlocked") : Lang.T("Remote.UnlockHostControls"))
                 </MudText>
                 <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => _showPinModal = false" />
             </div>
 
             <MudText Typo="Typo.body2" Style="color: var(--nk-text-secondary);" Class="mb-3">
                 @(_room?.IsLocked == true
-                    ? "Enter the 4-digit Host PIN to enable Play Next, Play Now, Reorder, Shuffle, and Clear Queue."
-                    : "Host Lock is currently off. Optionally set a 4-digit PIN to protect queue controls.")
+                    ? Lang.T("Remote.PinLockedDesc")
+                    : Lang.T("Remote.PinUnlockedDesc"))
             </MudText>
 
             <MudTextField @bind-Value="_pinInput"
-                          Label="4-Digit PIN"
+                          Label="@Lang.T("Remote.FourDigitPin")"
                           Placeholder="1234"
                           MaxLength="4"
                           InputType="InputType.Password"
@@ -738,16 +739,16 @@
                 @if (!KaraokeClient.IsHostUnlocked && _room?.IsLocked == true)
                 {
                     <MudButton Variant="Variant.Filled" Color="Color.Warning" FullWidth="true" OnClick="SubmitUnlockPinAsync">
-                        Unlock Host
+                        @Lang.T("Remote.UnlockHost")
                     </MudButton>
                 }
                 else
                 {
                     <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="() => _showPinModal = false">
-                        Close
+                        @Lang.T("Common.Close")
                     </MudButton>
                     <MudButton Variant="Variant.Filled" Color="Color.Warning" OnClick="SubmitSetPinAsync">
-                        @(_room?.IsLocked == true ? "Update PIN" : "Set PIN")
+                        @(_room?.IsLocked == true ? Lang.T("Remote.UpdatePin") : Lang.T("Remote.SetPin"))
                     </MudButton>
                 }
             </div>
@@ -760,11 +761,12 @@
     [SupplyParameterFromQuery(Name = "pin")] public string? Pin { get; set; }
 
     private const string DisplayNameKey = "nitk:displayname";
-    private static readonly (string Key, string Label)[] SearchModes =
+
+    private IEnumerable<(string Key, string Label)> GetSearchModes() =>
     [
-        ("karaoke", "Karaoke"),
-        ("all", "All Videos"),
-        ("listen", "Original / Listen")
+        ("karaoke", Lang.T("Search.ModeKaraoke")),
+        ("all", Lang.T("Search.ModeAll")),
+        ("listen", Lang.T("Search.ModeListen"))
     ];
 
     private KaraokeRoomInfo? _room;
@@ -825,9 +827,16 @@
         ? Icons.Material.Filled.Lock
         : Icons.Material.Filled.LockOpen;
 
+    private string ConnectionLabel => _connectionState switch
+    {
+        HubConnectionState.Connected => Lang.T("Screen.Connected"),
+        HubConnectionState.Reconnecting => Lang.T("Screen.Reconnecting"),
+        _ => Lang.T("Screen.Disconnected")
+    };
+
     private string HostChipLabel => _room?.IsLocked != true
-        ? "Host Open"
-        : KaraokeClient.IsHostUnlocked ? "Host Unlocked" : "Host Locked";
+        ? Lang.T("Remote.HostOpen")
+        : KaraokeClient.IsHostUnlocked ? Lang.T("Remote.HostUnlocked") : Lang.T("Remote.HostLocked");
 
     protected override async Task OnInitializedAsync()
     {
@@ -837,6 +846,7 @@
         KaraokeClient.OnHostPinChanged += HandleHostPinChanged;
         KaraokeClient.OnLibraryUpdated += HandleLibraryUpdated;
         KaraokeClient.OnPlaybackProgress += HandlePlaybackProgress;
+        Lang.OnLanguageChanged += HandleLanguageChanged;
 
         if (KaraokeClient.CurrentRoom?.RoomCode.Equals(RoomCode, StringComparison.OrdinalIgnoreCase) == true)
         {
@@ -921,11 +931,16 @@
         _ = InvokeAsync(StateHasChanged);
     }
 
+    private void HandleLanguageChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
     private void HandleHostPinChanged()
     {
         _ = InvokeAsync(() =>
         {
-            Snackbar.Add("Host PIN changed. Re-enter PIN for host controls.", Severity.Warning);
+            Snackbar.Add(Lang.T("Remote.PinChangedToast"), Severity.Warning);
             StateHasChanged();
         });
     }
@@ -1027,7 +1042,7 @@
         }
         catch
         {
-            Snackbar.Add("Search failed. Please try again.", Severity.Error);
+            Snackbar.Add(Lang.T("Search.Failed", string.Empty).TrimEnd(':', ' '), Severity.Error);
         }
         finally
         {
@@ -1049,7 +1064,7 @@
 
         if (res.Success)
         {
-            Snackbar.Add(playNext ? $"Playing next: {item.Title}" : $"Queued: {item.Title}", Severity.Success);
+            Snackbar.Add(playNext ? Lang.T("Search.PlayingNext", item.Title) : Lang.T("Search.Queued", item.Title), Severity.Success);
         }
         else
         {
@@ -1070,7 +1085,7 @@
         if (res.Success)
         {
             _searchQuery = string.Empty;
-            Snackbar.Add("Added to queue!", Severity.Success);
+            Snackbar.Add(Lang.T("Search.AddedQueue"), Severity.Success);
         }
         else
         {
@@ -1091,7 +1106,7 @@
 
         if (res.Success)
         {
-            Snackbar.Add($"Added tracks from {playlist.Name}!", Severity.Success);
+            Snackbar.Add(Lang.T("Remote.AddedPlaylistTracks", playlist.Name), Severity.Success);
         }
         else
         {
@@ -1194,11 +1209,11 @@
         if (res.Success)
         {
             _showPinModal = false;
-            Snackbar.Add("Host controls unlocked!", Severity.Success);
+            Snackbar.Add(Lang.T("Remote.HostUnlockedToast"), Severity.Success);
         }
         else
         {
-            _pinError = res.Error ?? "Invalid PIN.";
+            _pinError = res.Error ?? Lang.T("Error.InvalidPin");
         }
     }
 
@@ -1209,7 +1224,7 @@
         if (res.Success)
         {
             _showPinModal = false;
-            Snackbar.Add("Host PIN updated.", Severity.Success);
+            Snackbar.Add(Lang.T("Remote.PinUpdatedToast"), Severity.Success);
         }
         else
         {
@@ -1268,7 +1283,7 @@
         {
             _youtubeInput = string.Empty;
             _customTitle = null;
-            Snackbar.Add("Added to queue!", Severity.Success);
+            Snackbar.Add(Lang.T("Search.AddedQueue"), Severity.Success);
         }
         else
         {
@@ -1308,7 +1323,7 @@
         {
             { x => x.RoomCode, RoomCode.ToUpperInvariant() }
         };
-        await DialogService.ShowAsync<SendToTvDialog>("Send Room to TV", parameters);
+        await DialogService.ShowAsync<SendToTvDialog>(Lang.T("Dialog.SendToTvTitle"), parameters);
     }
 
     private async Task HandleRequeueFavoriteAsync(FavoriteTrack track)
@@ -1325,11 +1340,11 @@
 
         if (res.Success)
         {
-            Snackbar.Add($"Queued \"{track.Title}\"", Severity.Success);
+            Snackbar.Add(Lang.T("Search.Queued", track.Title), Severity.Success);
         }
         else
         {
-            Snackbar.Add(res.Error ?? "Failed to queue song.", Severity.Error);
+            Snackbar.Add(res.Error ?? Lang.T("Search.QueueFailed"), Severity.Error);
         }
     }
 
@@ -1350,7 +1365,7 @@
         try
         {
             await KaraokeClient.ClearHistoryAsync(RoomCode);
-            Snackbar.Add("Play history cleared.", Severity.Info);
+            Snackbar.Add(Lang.T("Remote.HistoryClearedToast"), Severity.Info);
         }
         catch (Exception ex)
         {
@@ -1367,5 +1382,6 @@
         KaraokeClient.OnHostPinChanged -= HandleHostPinChanged;
         KaraokeClient.OnLibraryUpdated -= HandleLibraryUpdated;
         KaraokeClient.OnPlaybackProgress -= HandlePlaybackProgress;
+        Lang.OnLanguageChanged -= HandleLanguageChanged;
     }
 }

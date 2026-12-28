@@ -1,5 +1,6 @@
 @inject KaraokeClientService KaraokeClient
 @inject IJSRuntime JS
+@inject LanguageService Lang
 @implements IAsyncDisposable
 
 @if (IsScreenMode)
@@ -28,7 +29,7 @@ else
             <div class="d-flex align-center gap-2">
                 <MudIcon Icon="@Icons.Material.Filled.GraphicEq" Color="Color.Secondary" Size="Size.Small" />
                 <MudText Typo="Typo.subtitle1" Style="color: #F8FAFC; font-weight: 700;">
-                    DJ Soundboard
+                    @Lang.T("Sfx.Title")
                 </MudText>
             </div>
 
@@ -38,7 +39,7 @@ else
                        StartIcon="@Icons.Material.Filled.StopCircle"
                        OnClick="StopAllSfxAsync"
                        Style="min-height: 36px; border-radius: 8px; font-weight: 600;">
-                Stop All SFX
+                @Lang.T("Sfx.StopAll")
             </MudButton>
         </div>
 
@@ -54,10 +55,10 @@ else
                         style="@GetPadStyle(pad, isPulsing)">
                     <span style="font-size: 1.5rem; line-height: 1.1;">@pad.Icon</span>
                     <span style="font-size: 0.8rem; font-weight: 700; color: #F8FAFC; letter-spacing: 0.01em;">
-                        @pad.Label
+                        @Lang.T(pad.Label)
                     </span>
                     <span style="font-size: 0.65rem; color: #94A3B8; text-transform: uppercase;">
-                        @(pad.AttackType == "fade" ? "Fade" : "Punch")
+                        @(pad.AttackType == "fade" ? Lang.T("Sfx.Fade") : Lang.T("Sfx.Punch"))
                     </span>
                 </button>
             }
@@ -70,7 +71,7 @@ else
                 <div class="d-flex align-center gap-1">
                     <MudIcon Icon="@Icons.Material.Filled.VolumeUp" Size="Size.Small" Style="color: #22D3EE;" />
                     <MudText Typo="Typo.caption" Style="color: #F8FAFC; font-weight: 600;">
-                        SFX Master Volume
+                        @Lang.T("Sfx.MasterVolume")
                     </MudText>
                 </div>
                 <MudText Typo="Typo.caption"
@@ -91,11 +92,11 @@ else
         <div class="pa-2"
              style="background: #0F1322; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;">
             <MudText Typo="Typo.caption" Class="d-block mb-2" Style="color: #94A3B8; font-weight: 600;">
-                Auto-Trigger Milestones
+                @Lang.T("Sfx.AutoMilestones")
             </MudText>
             <div class="d-flex flex-column gap-1">
                 <div class="d-flex align-center justify-space-between">
-                    <MudText Typo="Typo.body2" Style="color: #F8FAFC;">Song Start (Ding)</MudText>
+                    <MudText Typo="Typo.body2" Style="color: #F8FAFC;">@Lang.T("Sfx.MilestoneStart")</MudText>
                     <MudSwitch T="bool"
                                Value="_milestones.SongStart"
                                ValueChanged="@(v => ToggleMilestoneAsync(nameof(MilestoneSettings.SongStart), v))"
@@ -103,7 +104,7 @@ else
                                Size="Size.Small" />
                 </div>
                 <div class="d-flex align-center justify-space-between">
-                    <MudText Typo="Typo.body2" Style="color: #F8FAFC;">Finale / Climax (Cheer)</MudText>
+                    <MudText Typo="Typo.body2" Style="color: #F8FAFC;">@Lang.T("Sfx.MilestoneFinale")</MudText>
                     <MudSwitch T="bool"
                                Value="_milestones.Finale"
                                ValueChanged="@(v => ToggleMilestoneAsync(nameof(MilestoneSettings.Finale), v))"
@@ -111,7 +112,7 @@ else
                                Size="Size.Small" />
                 </div>
                 <div class="d-flex align-center justify-space-between">
-                    <MudText Typo="Typo.body2" Style="color: #F8FAFC;">Song End (Applause)</MudText>
+                    <MudText Typo="Typo.body2" Style="color: #F8FAFC;">@Lang.T("Sfx.MilestoneEnd")</MudText>
                     <MudSwitch T="bool"
                                Value="_milestones.SongEnd"
                                ValueChanged="@(v => ToggleMilestoneAsync(nameof(MilestoneSettings.SongEnd), v))"
@@ -133,12 +134,12 @@ else
 
     private readonly List<SfxPreset> _pads = new()
     {
-        new("applause", "Applause", "👏", "fade", "#FF3B6B"),
-        new("airhorn", "Airhorn", "📯", "fade", "#FBBF24"),
-        new("rimshot", "Rimshot", "🥁", "instant", "#22D3EE"),
-        new("boom", "Boom", "💥", "instant", "#FB7185"),
-        new("ding", "Ding", "🔔", "instant", "#34D399"),
-        new("cheer", "Cheer", "🎉", "fade", "#22D3EE")
+        new("applause", "Sfx.Applause", "👏", "fade", "#FF3B6B"),
+        new("airhorn", "Sfx.Airhorn", "📯", "fade", "#FBBF24"),
+        new("rimshot", "Sfx.Rimshot", "🥁", "instant", "#22D3EE"),
+        new("boom", "Sfx.Boom", "💥", "instant", "#FB7185"),
+        new("ding", "Sfx.Ding", "🔔", "instant", "#34D399"),
+        new("cheer", "Sfx.Cheer", "🎉", "fade", "#22D3EE")
     };
 
     private int _masterVolume = 100;
@@ -152,6 +153,7 @@ else
 
     protected override void OnInitialized()
     {
+        Lang.OnLanguageChanged += HandleLanguageChanged;
         if (IsScreenMode && !_subscribed)
         {
             KaraokeClient.OnSfxTriggered += HandleSfxTriggered;
@@ -383,6 +385,7 @@ else
     public ValueTask DisposeAsync()
     {
         _disposed = true;
+        Lang.OnLanguageChanged -= HandleLanguageChanged;
         if (_subscribed)
         {
             KaraokeClient.OnSfxTriggered -= HandleSfxTriggered;
@@ -396,6 +399,8 @@ else
         _pulseCts?.Dispose();
         return ValueTask.CompletedTask;
     }
+
+    private void HandleLanguageChanged() => _ = InvokeAsync(StateHasChanged);
 
     private sealed record SfxPreset(string Key, string Label, string Icon, string AttackType, string AccentColor);
     private sealed record SfxBadgeInfo(string Icon, string Label, string SenderName);

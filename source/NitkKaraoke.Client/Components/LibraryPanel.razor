@@ -1,15 +1,17 @@
 @using NitkKaraoke.Shared.Models
+@implements IDisposable
+@inject LanguageService Lang
 
 <MudPaper Elevation="0" Class="nk-library-panel pa-3" Style="background:#141928; border:1px solid rgba(255,255,255,0.08); border-radius:12px;">
     <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" PanelClass="pt-3" Color="Color.Primary" SliderColor="Color.Secondary">
         @* 1. FAVORITES TAB *@
-        <MudTabPanel Text="Favorites" Icon="@Icons.Material.Filled.Star" BadgeData="@(Favorites.Count > 0 ? (object?)Favorites.Count : null)" BadgeColor="Color.Tertiary">
+        <MudTabPanel Text="@Lang.T("Library.Favorites")" Icon="@Icons.Material.Filled.Star" BadgeData="@(Favorites.Count > 0 ? (object?)Favorites.Count : null)" BadgeColor="Color.Tertiary">
             @if (Favorites.Count == 0)
             {
                 <div class="d-flex flex-column align-center justify-center py-8 text-center">
                     <MudIcon Icon="@Icons.Material.Outlined.StarBorder" Size="Size.Large" Style="color:#FBBF24; opacity:0.7;" />
-                    <MudText Typo="Typo.subtitle1" Class="mt-2" Style="color:#F8FAFC;">No favorite tracks yet</MudText>
-                    <MudText Typo="Typo.body2" Style="color:#94A3B8;">Star any song to save it here for instant re-queuing.</MudText>
+                    <MudText Typo="Typo.subtitle1" Class="mt-2" Style="color:#F8FAFC;">@Lang.T("Library.NoFavorites")</MudText>
+                    <MudText Typo="Typo.body2" Style="color:#94A3B8;">@Lang.T("Library.NoFavoritesDesc")</MudText>
                 </div>
             }
             else
@@ -62,7 +64,7 @@
                                 <MudIconButton Icon="@Icons.Material.Filled.Star"
                                                Size="Size.Medium"
                                                Style="color:#FBBF24;"
-                                               Title="Remove from Favorites"
+                                               Title="@Lang.T("Library.RemoveFavorite")"
                                                OnClick="@(() => OnToggleFavorite.InvokeAsync(track))" />
                                 <MudButton Variant="Variant.Filled"
                                            Color="Color.Primary"
@@ -70,7 +72,7 @@
                                            StartIcon="@Icons.Material.Filled.Add"
                                            Style="min-height:36px; border-radius:8px;"
                                            OnClick="@(() => OnRequeueTrack.InvokeAsync(track))">
-                                    Queue
+                                    @Lang.T("Library.QueueBtn")
                                 </MudButton>
                             </div>
                         </div>
@@ -80,10 +82,10 @@
         </MudTabPanel>
 
         @* 2. HISTORY TAB *@
-        <MudTabPanel Text="History" Icon="@Icons.Material.Filled.History" BadgeData="@(History.Count > 0 ? (object?)History.Count : null)" BadgeColor="Color.Secondary">
+        <MudTabPanel Text="@Lang.T("Library.History")" Icon="@Icons.Material.Filled.History" BadgeData="@(History.Count > 0 ? (object?)History.Count : null)" BadgeColor="Color.Secondary">
             <div class="d-flex align-center justify-space-between mb-3 flex-wrap gap-2">
                 <MudText Typo="Typo.body2" Style="color:#94A3B8;">
-                    @(History.Count == 0 ? "No songs in history" : $"{History.Count} unique track(s) played")
+                    @(History.Count == 0 ? Lang.T("Library.NoHistory") : Lang.T("Library.UniqueTracks", History.Count))
                 </MudText>
 
                 @if (History.Count > 0)
@@ -91,18 +93,18 @@
                     @if (_confirmingClearHistory)
                     {
                         <div class="d-flex align-center gap-2">
-                            <MudText Typo="Typo.caption" Style="color:#FB7185; font-weight:600;">Clear all history?</MudText>
+                            <MudText Typo="Typo.caption" Style="color:#FB7185; font-weight:600;">@Lang.T("Library.ClearAllConfirm")</MudText>
                             <MudButton Variant="Variant.Filled"
                                        Color="Color.Error"
                                        Size="Size.Small"
                                        OnClick="ConfirmClearHistoryAsync">
-                                Confirm
+                                @Lang.T("Common.Confirm")
                             </MudButton>
                             <MudButton Variant="Variant.Outlined"
                                        Color="Color.Default"
                                        Size="Size.Small"
                                        OnClick="@(() => _confirmingClearHistory = false)">
-                                Cancel
+                                @Lang.T("Common.Cancel")
                             </MudButton>
                         </div>
                     }
@@ -113,7 +115,7 @@
                                    Size="Size.Small"
                                    StartIcon="@Icons.Material.Filled.DeleteSweep"
                                    OnClick="@(() => _confirmingClearHistory = true)">
-                            Clear History
+                            @Lang.T("Library.ClearHistory")
                         </MudButton>
                     }
                 }
@@ -123,8 +125,8 @@
             {
                 <div class="d-flex flex-column align-center justify-center py-8 text-center">
                     <MudIcon Icon="@Icons.Material.Outlined.History" Size="Size.Large" Style="color:#22D3EE; opacity:0.7;" />
-                    <MudText Typo="Typo.subtitle1" Class="mt-2" Style="color:#F8FAFC;">No play history yet</MudText>
-                    <MudText Typo="Typo.body2" Style="color:#94A3B8;">Played songs will appear here with play counts.</MudText>
+                    <MudText Typo="Typo.subtitle1" Class="mt-2" Style="color:#F8FAFC;">@Lang.T("Library.NoHistory")</MudText>
+                    <MudText Typo="Typo.body2" Style="color:#94A3B8;">@Lang.T("Library.NoHistoryDesc")</MudText>
                 </div>
             }
             else
@@ -153,11 +155,11 @@
                                     </MudText>
                                     <div class="d-flex align-center gap-2 flex-wrap">
                                         <MudText Typo="Typo.caption" Style="color:#94A3B8;">
-                                            by @entry.RequestedBy
+                                            @Lang.T("Screen.RequestedBy", entry.RequestedBy)
                                         </MudText>
                                         <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
                                                  Style="height:20px; font-size:0.7rem; background:rgba(34,211,238,0.14); color:#22D3EE; font-variant-numeric:tabular-nums;">
-                                            played @entry.PlayCount @(entry.PlayCount == 1 ? "time" : "times")
+                                            @Lang.T("Library.PlayedCount", entry.PlayCount)
                                         </MudChip>
                                         @if (entry.DurationSeconds > 0)
                                         {
@@ -176,7 +178,7 @@
                                            StartIcon="@Icons.Material.Filled.Add"
                                            Style="min-height:36px; border-radius:8px;"
                                            OnClick="@(() => RequeueHistoryEntryAsync(entry))">
-                                    Queue
+                                    @Lang.T("Library.QueueBtn")
                                 </MudButton>
                             </div>
                         </div>
@@ -186,12 +188,12 @@
         </MudTabPanel>
 
         @* 3. STATS TAB *@
-        <MudTabPanel Text="Stats" Icon="@Icons.Material.Filled.Insights">
+        <MudTabPanel Text="@Lang.T("Library.Stats")" Icon="@Icons.Material.Filled.Insights">
             <MudGrid Spacing="2" Class="mb-3">
                 <MudItem xs="6">
                     <MudPaper Elevation="0" Class="pa-3 text-center"
                               Style="background:#0F1322; border:1px solid rgba(255,255,255,0.08); border-radius:10px;">
-                        <MudText Typo="Typo.caption" Style="color:#94A3B8;">TOTAL SONGS PLAYED</MudText>
+                        <MudText Typo="Typo.caption" Style="color:#94A3B8;">@Lang.T("Library.TotalSongsPlayed")</MudText>
                         <MudText Typo="Typo.h4" Style="color:#FF3B6B; font-weight:700; font-variant-numeric:tabular-nums;">
                             @Stats.TotalSongsPlayed
                         </MudText>
@@ -200,7 +202,7 @@
                 <MudItem xs="6">
                     <MudPaper Elevation="0" Class="pa-3 text-center"
                               Style="background:#0F1322; border:1px solid rgba(255,255,255,0.08); border-radius:10px;">
-                        <MudText Typo="Typo.caption" Style="color:#94A3B8;">ACTIVE MEMBERS</MudText>
+                        <MudText Typo="Typo.caption" Style="color:#94A3B8;">@Lang.T("Library.ActiveMembers")</MudText>
                         <MudText Typo="Typo.h4" Style="color:#22D3EE; font-weight:700; font-variant-numeric:tabular-nums;">
                             @Stats.ActiveMembersCount
                         </MudText>
@@ -214,11 +216,11 @@
                               Style="background:#0F1322; border:1px solid rgba(255,255,255,0.08); border-radius:10px;">
                         <div class="d-flex align-center gap-2 mb-2">
                             <MudIcon Icon="@Icons.Material.Filled.EmojiEvents" Size="Size.Small" Style="color:#FBBF24;" />
-                            <MudText Typo="Typo.subtitle2" Style="color:#F8FAFC;">Top Singers</MudText>
+                            <MudText Typo="Typo.subtitle2" Style="color:#F8FAFC;">@Lang.T("Library.TopSingers")</MudText>
                         </div>
                         @if (Stats.TopSingers.Count == 0)
                         {
-                            <MudText Typo="Typo.body2" Style="color:#94A3B8;">No singers recorded yet.</MudText>
+                            <MudText Typo="Typo.body2" Style="color:#94A3B8;">@Lang.T("Library.NoSingers")</MudText>
                         }
                         else
                         {
@@ -237,7 +239,7 @@
                                         </div>
                                         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary"
                                                  Style="height:22px; font-variant-numeric:tabular-nums;">
-                                            @singer.SongsCount @(singer.SongsCount == 1 ? "song" : "songs")
+                                            @Lang.T("Library.SongsCount", singer.SongsCount)
                                         </MudChip>
                                     </div>
                                 }
@@ -251,11 +253,11 @@
                               Style="background:#0F1322; border:1px solid rgba(255,255,255,0.08); border-radius:10px;">
                         <div class="d-flex align-center gap-2 mb-2">
                             <MudIcon Icon="@Icons.Material.Filled.Category" Size="Size.Small" Style="color:#22D3EE;" />
-                            <MudText Typo="Typo.subtitle2" Style="color:#F8FAFC;">Top Genres</MudText>
+                            <MudText Typo="Typo.subtitle2" Style="color:#F8FAFC;">@Lang.T("Library.TopGenres")</MudText>
                         </div>
                         @if (Stats.TopGenres.Count == 0)
                         {
-                            <MudText Typo="Typo.body2" Style="color:#94A3B8;">No genres recorded yet.</MudText>
+                            <MudText Typo="Typo.body2" Style="color:#94A3B8;">@Lang.T("Library.NoGenres")</MudText>
                         }
                         else
                         {
@@ -277,11 +279,11 @@
                               Style="background:#0F1322; border:1px solid rgba(255,255,255,0.08); border-radius:10px;">
                         <div class="d-flex align-center gap-2 mb-2">
                             <MudIcon Icon="@Icons.Material.Filled.Repeat" Size="Size.Small" Style="color:#FF3B6B;" />
-                            <MudText Typo="Typo.subtitle2" Style="color:#F8FAFC;">Most Repeated</MudText>
+                            <MudText Typo="Typo.subtitle2" Style="color:#F8FAFC;">@Lang.T("Library.MostRepeated")</MudText>
                         </div>
                         @if (Stats.MostRepeated.Count == 0)
                         {
-                            <MudText Typo="Typo.body2" Style="color:#94A3B8;">No repeated songs yet.</MudText>
+                            <MudText Typo="Typo.body2" Style="color:#94A3B8;">@Lang.T("Library.NoRepeated")</MudText>
                         }
                         else
                         {
@@ -318,6 +320,18 @@
     private IReadOnlyList<FavoriteTrack> Favorites => Library?.Favorites ?? [];
     private IReadOnlyList<PlayHistoryEntry> History => Library?.History ?? [];
     private PartyStatsDto Stats => Library?.Stats ?? new PartyStatsDto();
+
+    protected override void OnInitialized()
+    {
+        Lang.OnLanguageChanged += HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Lang.OnLanguageChanged -= HandleLanguageChanged;
+    }
 
     private async Task ConfirmClearHistoryAsync()
     {
