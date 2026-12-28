@@ -1,8 +1,6 @@
 using System.Threading.RateLimiting;
-using Microsoft.EntityFrameworkCore;
 using NitkKaraoke.Client.Services;
 using NitkKaraoke.Components;
-using NitkKaraoke.Data;
 using NitkKaraoke.Endpoints;
 using NitkKaraoke.Filters;
 using NitkKaraoke.Hubs;
@@ -61,12 +59,8 @@ builder.Services.AddHttpClient("google-auth", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(8);
 });
-var sqliteConn = builder.Configuration.GetConnectionString("Sqlite");
-if (!string.IsNullOrWhiteSpace(sqliteConn))
-{
-    builder.Services.AddDbContext<KaraokeDbContext>(opt => opt.UseSqlite(sqliteConn));
-}
-builder.Services.AddSingleton<OptionalPersistenceService>();
+builder.Services.AddSingleton<FeedbackService>();
+builder.Services.AddSingleton<UserProfileService>();
 builder.Services.AddHttpClient("youtube-oembed", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(5);
@@ -151,57 +145,13 @@ app.MapStaticAssets();
 
 app.MapHealthChecks("/health");
 
-app.MapGet("/api/catalog", async (CatalogService catalogService, CancellationToken ct) =>
-    Results.Ok(await catalogService.GetCatalogAsync(ct)))
-    .CacheOutput(policy => policy.Expire(TimeSpan.FromMinutes(30)))
-    .RequireRateLimiting("api");
-
-app.MapGet("/api/playlists", async (CatalogService catalogService, CancellationToken ct) =>
-    Results.Ok(await catalogService.GetPlaylistsAsync(ct)))
-    .CacheOutput(policy => policy.Expire(TimeSpan.FromMinutes(30)))
-    .RequireRateLimiting("api");
-
-app.MapGet("/api/yt/meta", async (string videoId, YouTubeMetaService metaService, CancellationToken ct) =>
-{
-    var meta = await metaService.GetMetadataAsync(videoId, ct);
-    return meta is null ? Results.NotFound(new { error = "Unable to resolve YouTube metadata." }) : Results.Ok(meta);
-}).RequireRateLimiting("api");
-
-app.MapGet("/api/yt/search", async (
-    string? q,
-    string? mode,
-    int? more,
-    string? continuation,
-    YouTubeSearchService searchService,
-    CancellationToken ct) =>
-{
-    var response = await searchService.SearchAsync(q, mode, more == 1, continuation, ct);
-    return Results.Ok(response);
-}).RequireRateLimiting("api");
-
-app.MapGet("/api/suggest", async (string? q, YouTubeSearchService searchService, CancellationToken ct) =>
-    Results.Ok(await searchService.SuggestAsync(q, 8, ct)))
-    .RequireRateLimiting("api");
-
-app.MapGet("/api/top", async (YouTubeSearchService searchService, CancellationToken ct) =>
-    Results.Ok(await searchService.GetTopSearchesAsync(10, ct)))
-    .RequireRateLimiting("api");
-
-app.MapPost("/api/yt/blocked/{videoId}", (string videoId, YouTubeSearchService searchService) =>
-{
-    searchService.ReportBlockedVideo(videoId);
-    return Results.NoContent();
-}).RequireRateLimiting("api");
-
-app.MapGet("/api/rooms/{code}", (string code, IRoomManager roomManager) =>
-{
-    var room = roomManager.GetRoomSnapshot(code);
-    return room is null ? Results.NotFound(new { error = $"Room {code.ToUpperInvariant()} not found." }) : Results.Ok(room);
-}).RequireRateLimiting("api");
+app.MapCatalogEndpoints();
+app.MapYouTubeEndpoints();
+app.MapRoomEndpoints();
+app.MapAuthAndFeedbackEndpoints();
 
 app.MapHub<KaraokeHub>("/hubs/karaoke");
 app.MapHub<TvPairingHub>("/hubs/tv-pairing");
-app.MapAuthAndFeedbackEndpoints();
 
 app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()

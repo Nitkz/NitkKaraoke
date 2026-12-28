@@ -1,9 +1,8 @@
 using LiteDB;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
-using NitkKaraoke.Data;
+using NitkKaraoke.Services;
 using Xunit;
 
 namespace NitkKaraoke.Tests;
@@ -38,13 +37,11 @@ public sealed class OptionalPersistenceServiceTests : IDisposable
             legacyJsonl,
             "{\"category\":\"song\",\"message\":\"test\",\"roomCode\":null,\"userEmail\":null,\"createdAtUtc\":\"2026-12-28T11:50:52.1555883Z\"}\n");
 
-        var services = new ServiceCollection().BuildServiceProvider();
-        using (var persistence = new OptionalPersistenceService(
-            services.GetRequiredService<IServiceScopeFactory>(),
+        using (var feedbackService = new FeedbackService(
             new TestWebHostEnvironment(_tempRoot),
-            NullLogger<OptionalPersistenceService>.Instance))
+            NullLogger<FeedbackService>.Instance))
         {
-            await persistence.SaveFeedbackAsync("bug", "second feedback", "ABC123", "user@example.com");
+            await feedbackService.SaveFeedbackAsync("bug", "second feedback", "ABC123", "user@example.com");
         }
 
         Assert.False(File.Exists(legacyJsonl));

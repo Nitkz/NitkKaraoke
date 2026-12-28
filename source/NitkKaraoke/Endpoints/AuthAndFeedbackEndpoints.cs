@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.DataProtection;
-using NitkKaraoke.Data;
+using NitkKaraoke.Services;
 
 namespace NitkKaraoke.Endpoints;
 
@@ -46,7 +46,7 @@ public static class AuthAndFeedbackEndpoints
         IHttpClientFactory httpClientFactory,
         IConfiguration configuration,
         IDataProtectionProvider dataProtectionProvider,
-        OptionalPersistenceService persistence,
+        UserProfileService userProfiles,
         CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.IdToken))
@@ -103,7 +103,7 @@ public static class AuthAndFeedbackEndpoints
         }
 
         var displayName = string.IsNullOrWhiteSpace(tokenInfo.Name) ? tokenInfo.Email : tokenInfo.Name.Trim();
-        var profile = await persistence.UpsertUserProfileAsync(
+        var profile = await userProfiles.UpsertUserProfileAsync(
             tokenInfo.Sub,
             tokenInfo.Email.Trim(),
             displayName,
@@ -144,7 +144,7 @@ public static class AuthAndFeedbackEndpoints
     private static async Task<IResult> HandleGetMeAsync(
         HttpContext httpContext,
         IDataProtectionProvider dataProtectionProvider,
-        OptionalPersistenceService persistence,
+        UserProfileService userProfiles,
         CancellationToken ct)
     {
         var session = TryReadSession(httpContext, dataProtectionProvider);
@@ -153,7 +153,7 @@ public static class AuthAndFeedbackEndpoints
             return Results.Ok(new { authenticated = false });
         }
 
-        var profile = await persistence.GetUserProfileAsync(session.Sub, ct);
+        var profile = await userProfiles.GetUserProfileAsync(session.Sub, ct);
 
         return Results.Ok(new
         {
@@ -170,7 +170,7 @@ public static class AuthAndFeedbackEndpoints
         UpdateSavedRoomsRequest request,
         HttpContext httpContext,
         IDataProtectionProvider dataProtectionProvider,
-        OptionalPersistenceService persistence,
+        UserProfileService userProfiles,
         CancellationToken ct)
     {
         var session = TryReadSession(httpContext, dataProtectionProvider);
@@ -180,7 +180,7 @@ public static class AuthAndFeedbackEndpoints
         }
 
         var rooms = request.Rooms ?? [];
-        var saved = await persistence.UpdateSavedRoomsAsync(session.Sub, rooms, ct);
+        var saved = await userProfiles.UpdateSavedRoomsAsync(session.Sub, rooms, ct);
         return Results.Ok(new { savedRooms = saved });
     }
 
@@ -201,7 +201,7 @@ public static class AuthAndFeedbackEndpoints
         FeedbackRequest request,
         HttpContext httpContext,
         IDataProtectionProvider dataProtectionProvider,
-        OptionalPersistenceService persistence,
+        FeedbackService feedbackService,
         CancellationToken ct)
     {
         var category = request.Category?.Trim().ToLowerInvariant() ?? string.Empty;
@@ -234,7 +234,7 @@ public static class AuthAndFeedbackEndpoints
 
         var session = TryReadSession(httpContext, dataProtectionProvider);
 
-        await persistence.SaveFeedbackAsync(category, message, roomCode, session?.Email, ct);
+        await feedbackService.SaveFeedbackAsync(category, message, roomCode, session?.Email, ct);
 
         return Results.Ok(new { success = true });
     }
