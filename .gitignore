@@ -12,3 +12,4 @@ publish/
 appsettings.Production.json
 *.db
 *.sqlite
+App_Data/
