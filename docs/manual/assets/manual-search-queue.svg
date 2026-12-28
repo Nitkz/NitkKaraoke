@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0E17"/>
+      <stop offset="100%" stop-color="#11172A"/>
+    </linearGradient>
+    <style>
+      .t { font-family: 'Segoe UI', 'Bai Jamjuree', sans-serif; fill: #F8FAFC; }
+      .m { font-family: 'Segoe UI', 'Bai Jamjuree', sans-serif; fill: #94A3B8; }
+      .c { font-family: 'Consolas', 'Kanit', monospace; font-weight: 700; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <text x="48" y="54" class="t" font-size="26" font-weight="700">Nitk Karaoke — Library-First Search, Curated Playlists &amp; Smart Queue</text>
+  <text x="48" y="82" class="m" font-size="15">Zero-quota local catalog first, explicit "Search more on YouTube" on demand, bulk playlists, and 1-click Undo</text>
+
+  <!-- PANEL 1: SEARCH -->
+  <rect x="48" y="108" width="380" height="572" rx="18" fill="#141928" stroke="rgba(255,255,255,0.1)"/>
+  <text x="72" y="144" class="t" font-size="19" font-weight="700">1. Library-First Search</text>
+
+  <!-- Search bar -->
+  <rect x="72" y="160" width="332" height="44" rx="10" fill="#0B0E17" stroke="#22D3EE"/>
+  <text x="88" y="187" class="t" font-size="14">bohemian rhapsody</text>
+  <text x="384" y="187" class="m" font-size="14" text-anchor="end">✕</text>
+
+  <!-- Mode segmented control -->
+  <rect x="72" y="214" width="332" height="36" rx="10" fill="#0B0E17"/>
+  <rect x="76" y="218" width="108" height="28" rx="8" fill="#FF3B6B"/>
+  <text x="130" y="237" class="t" font-size="13" font-weight="700" text-anchor="middle">Karaoke</text>
+  <text x="238" y="237" class="m" font-size="13" text-anchor="middle">All Videos</text>
+  <text x="348" y="237" class="m" font-size="13" text-anchor="middle">Listen</text>
+
+  <!-- Autocomplete dropdown -->
+  <rect x="72" y="260" width="332" height="62" rx="10" fill="#1C2338" stroke="rgba(255,255,255,0.08)"/>
+  <text x="88" y="283" class="m" font-size="12">Suggestions:  bohemian rhapsody karaoke  •  queen hits</text>
+  <text x="88" y="307" class="m" font-size="12" fill="#34D399">Matched in Local Library (0 YouTube quota used)</text>
+
+  <!-- Result rows -->
+  <rect x="72" y="334" width="332" height="72" rx="12" fill="#0B0E17" stroke="rgba(255,255,255,0.07)"/>
+  <rect x="84" y="346" width="76" height="48" rx="8" fill="#1C2338"/>
+  <text x="122" y="375" class="c" font-size="11" fill="#94A3B8" text-anchor="middle">5:55</text>
+  <text x="172" y="364" class="t" font-size="13" font-weight="600">Bohemian Rhapsody (Karaoke)</text>
+  <text x="172" y="382" class="m" font-size="11">Queen • Rock Classics</text>
+  <rect x="334" y="348" width="60" height="24" rx="6" fill="#FF3B6B"/>
+  <text x="364" y="364" class="t" font-size="11" font-weight="700" text-anchor="middle">+ Queue</text>
+  <rect x="334" y="376" width="60" height="22" rx="6" fill="none" stroke="#22D3EE"/>
+  <text x="364" y="391" class="t" font-size="10" fill="#22D3EE" text-anchor="middle">Next</text>
+
+  <rect x="72" y="416" width="332" height="72" rx="12" fill="#0B0E17" stroke="rgba(255,255,255,0.07)"/>
+  <rect x="84" y="428" width="76" height="48" rx="8" fill="#1C2338"/>
+  <text x="122" y="457" class="c" font-size="11" fill="#94A3B8" text-anchor="middle">4:35</text>
+  <text x="172" y="446" class="t" font-size="13" font-weight="600">Love of My Life (Karaoke)</text>
+  <text x="172" y="464" class="m" font-size="11">Queen • Acoustic</text>
+  <rect x="334" y="430" width="60" height="24" rx="6" fill="#FF3B6B"/>
+  <text x="364" y="446" class="t" font-size="11" font-weight="700" text-anchor="middle">+ Queue</text>
+
+  <!-- Search more on YouTube button -->
+  <rect x="72" y="510" width="332" height="44" rx="10" fill="rgba(34,211,238,0.12)" stroke="#22D3EE" stroke-width="1.5"/>
+  <text x="238" y="537" class="t" font-size="14" font-weight="700" fill="#22D3EE" text-anchor="middle">Search more on YouTube (&amp;more=1)</text>
+  <text x="238" y="580" class="m" font-size="12" text-anchor="middle">2 blocked / non-embeddable videos hidden</text>
+  <text x="238" y="604" class="m" font-size="12" text-anchor="middle">Or paste any YouTube URL directly (0 quota)</text>
+
+  <!-- PANEL 2: CURATED PLAYLISTS -->
+  <rect x="450" y="108" width="380" height="572" rx="18" fill="#141928" stroke="rgba(255,255,255,0.1)"/>
+  <text x="474" y="144" class="t" font-size="19" font-weight="700">2. Curated Playlists</text>
+
+  <!-- Category chips -->
+  <rect x="474" y="160" width="82" height="30" rx="15" fill="#FF3B6B"/>
+  <text x="515" y="180" class="t" font-size="12" font-weight="700" text-anchor="middle">Thai Hits</text>
+  <rect x="564" y="160" width="84" height="30" rx="15" fill="#0B0E17" stroke="rgba(255,255,255,0.12)"/>
+  <text x="606" y="180" class="m" font-size="12" text-anchor="middle">Luk Thung</text>
+  <rect x="656" y="160" width="60" height="30" rx="15" fill="#0B0E17" stroke="rgba(255,255,255,0.12)"/>
+  <text x="686" y="180" class="m" font-size="12" text-anchor="middle">90s</text>
+  <rect x="724" y="160" width="64" height="30" rx="15" fill="#0B0E17" stroke="rgba(255,255,255,0.12)"/>
+  <text x="756" y="180" class="m" font-size="12" text-anchor="middle">Rock</text>
+
+  <!-- Playlist Hero Card -->
+  <rect x="474" y="204" width="332" height="126" rx="14" fill="#0B0E17" stroke="rgba(255,255,255,0.08)"/>
+  <rect x="488" y="218" width="46" height="46" rx="6" fill="#FF3B6B" fill-opacity="0.3"/>
+  <rect x="538" y="218" width="46" height="46" rx="6" fill="#22D3EE" fill-opacity="0.3"/>
+  <rect x="488" y="268" width="46" height="46" rx="6" fill="#FBBF24" fill-opacity="0.3"/>
+  <rect x="538" y="268" width="46" height="46" rx="6" fill="#34D399" fill-opacity="0.3"/>
+  <text x="600" y="242" class="t" font-size="16" font-weight="700">Party Thai Hits</text>
+  <text x="600" y="262" class="m" font-size="12">48 curated songs • Zero API</text>
+  <rect x="600" y="278" width="96" height="32" rx="8" fill="#FF3B6B"/>
+  <text x="648" y="299" class="t" font-size="12" font-weight="700" text-anchor="middle">+ Add All</text>
+  <rect x="704" y="278" width="90" height="32" rx="8" fill="none" stroke="#22D3EE"/>
+  <text x="749" y="299" class="t" font-size="12" fill="#22D3EE" text-anchor="middle">Shuffle 10</text>
+
+  <!-- In-playlist filter -->
+  <rect x="474" y="344" width="332" height="36" rx="8" fill="#0B0E17" stroke="rgba(255,255,255,0.1)"/>
+  <text x="490" y="367" class="m" font-size="12">Filter inside 48 songs...</text>
+
+  <!-- Playlist Track Rows -->
+  <rect x="474" y="392" width="332" height="58" rx="10" fill="#0B0E17"/>
+  <text x="492" y="418" class="t" font-size="13" font-weight="600">1. Song Title A (Karaoke)</text>
+  <text x="492" y="436" class="m" font-size="11">Artist A • 4:12</text>
+  <circle cx="782" cy="421" r="14" fill="rgba(34,211,238,0.18)"/>
+  <text x="782" y="426" class="t" font-size="16" fill="#22D3EE" text-anchor="middle">+</text>
+
+  <rect x="474" y="460" width="332" height="58" rx="10" fill="#0B0E17"/>
+  <text x="492" y="486" class="t" font-size="13" font-weight="600">2. Song Title B (Karaoke)</text>
+  <text x="492" y="504" class="m" font-size="11">Artist B • 3:48</text>
+  <circle cx="782" cy="489" r="14" fill="rgba(34,211,238,0.18)"/>
+  <text x="782" y="494" class="t" font-size="16" fill="#22D3EE" text-anchor="middle">+</text>
+
+  <rect x="474" y="528" width="332" height="58" rx="10" fill="#0B0E17"/>
+  <text x="492" y="554" class="t" font-size="13" font-weight="600">3. Song Title C (Karaoke)</text>
+  <text x="492" y="572" class="m" font-size="11">Artist C • 4:30</text>
+  <circle cx="782" cy="557" r="14" fill="rgba(34,211,238,0.18)"/>
+  <text x="782" y="562" class="t" font-size="16" fill="#22D3EE" text-anchor="middle">+</text>
+
+  <!-- PANEL 3: SMART QUEUE & UNDO -->
+  <rect x="852" y="108" width="380" height="572" rx="18" fill="#141928" stroke="rgba(255,255,255,0.1)"/>
+  <text x="876" y="144" class="t" font-size="19" font-weight="700">3. Smart Queue &amp; Undo</text>
+
+  <!-- Queue summary + controls -->
+  <text x="876" y="174" class="m" font-size="13">5 songs waiting  •  ~21 min total</text>
+  <rect x="876" y="190" width="136" height="34" rx="17" fill="#0B0E17" stroke="rgba(34,211,238,0.4)"/>
+  <circle cx="992" cy="207" r="10" fill="#22D3EE"/>
+  <text x="928" y="212" class="t" font-size="12" text-anchor="middle">Shuffle ON</text>
+  <rect x="1110" y="190" width="98" height="34" rx="8" fill="rgba(251,113,133,0.15)" stroke="#FB7185"/>
+  <text x="1159" y="212" class="t" font-size="12" fill="#FB7185" text-anchor="middle">Clear All</text>
+
+  <!-- 1-Click Undo Banner -->
+  <rect x="876" y="238" width="332" height="46" rx="10" fill="rgba(251,191,36,0.14)" stroke="#FBBF24" stroke-width="1.5"/>
+  <text x="892" y="266" class="t" font-size="12" fill="#FBBF24">Removed "Shape of You"</text>
+  <rect x="1136" y="247" width="60" height="28" rx="6" fill="#FBBF24"/>
+  <text x="1166" y="265" class="t" font-size="12" fill="#0B0E17" font-weight="700" text-anchor="middle">Undo</text>
+
+  <!-- Queue Items -->
+  <rect x="876" y="300" width="332" height="72" rx="12" fill="#0B0E17" stroke="#22D3EE" stroke-opacity="0.5"/>
+  <rect x="888" y="312" width="54" height="20" rx="6" fill="rgba(34,211,238,0.2)"/>
+  <text x="915" y="326" class="t" font-size="10" fill="#22D3EE" font-weight="700" text-anchor="middle">PINNED</text>
+  <text x="950" y="327" class="t" font-size="13" font-weight="600">Counting Stars (Karaoke)</text>
+  <text x="888" y="352" class="m" font-size="11">by Mint • Play Next overrides Shuffle</text>
+  <rect x="1116" y="338" width="80" height="24" rx="6" fill="#FF3B6B"/>
+  <text x="1156" y="354" class="t" font-size="11" font-weight="700" text-anchor="middle">Play Now</text>
+
+  <rect x="876" y="384" width="332" height="64" rx="12" fill="#0B0E17"/>
+  <text x="892" y="410" class="t" font-size="13" font-weight="600">2. Hello (Karaoke) — Adele</text>
+  <text x="892" y="430" class="m" font-size="11">by Tom • 4:55</text>
+  <text x="1142" y="422" class="m" font-size="14">↑   ↓   ✕</text>
+
+  <rect x="876" y="460" width="332" height="64" rx="12" fill="#0B0E17"/>
+  <text x="892" y="486" class="t" font-size="13" font-weight="600">3. Despacito (Karaoke)</text>
+  <text x="892" y="506" class="m" font-size="11">by Ploy • 3:49</text>
+  <text x="1142" y="498" class="m" font-size="14">↑   ↓   ✕</text>
+
+  <rect x="876" y="536" width="332" height="64" rx="12" fill="#0B0E17"/>
+  <text x="892" y="562" class="t" font-size="13" font-weight="600">4. Never Gonna Give You Up</text>
+  <text x="892" y="582" class="m" font-size="11">by Guest • 3:33</text>
+  <text x="1142" y="574" class="m" font-size="14">↑   ↓   ✕</text>
+</svg>

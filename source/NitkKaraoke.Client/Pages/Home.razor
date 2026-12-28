@@ -1,0 +1,156 @@
+@page "/"
+@inject KaraokeClientService KaraokeClient
+@inject NavigationManager Nav
+
+<PageTitle>Nitk Karaoke | YouTube Karaoke Room</PageTitle>
+
+<MudGrid Justify="Justify.Center" Spacing="4">
+    <MudItem xs="12" Class="text-center mb-2">
+        <MudText Typo="Typo.h3" Class="karaoke-title" Color="Color.Primary">Nitk Karaoke</MudText>
+        <MudText Typo="Typo.subtitle1" Color="Color.Secondary">
+            Open a room on your TV/PC, scan the QR code from any phone, and queue YouTube karaoke together.
+        </MudText>
+    </MudItem>
+
+    <MudItem xs="12" md="5">
+        <MudCard Elevation="4" Class="pa-4">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h5" Class="karaoke-title">1. Open TV / PC Screen</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudTextField @bind-Value="_createPin"
+                              Label="Optional Room PIN"
+                              Placeholder="Leave blank for open room"
+                              Variant="Variant.Outlined"
+                              MaxLength="12"
+                              Class="mb-3" />
+                @if (!string.IsNullOrEmpty(_createError))
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-3">@_createError</MudAlert>
+                }
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           FullWidth="true"
+                           Size="Size.Large"
+                           Disabled="_busy"
+                           StartIcon="@Icons.Material.Filled.Tv"
+                           OnClick="CreateRoomAsync">
+                    Create Karaoke Room
+                </MudButton>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="5">
+        <MudCard Elevation="4" Class="pa-4">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h5" Class="karaoke-title">2. Join from Mobile Remote</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudTextField @bind-Value="_joinCode"
+                              Label="Room Code"
+                              Placeholder="e.g. AB12CD"
+                              Variant="Variant.Outlined"
+                              MaxLength="12"
+                              Class="mb-3" />
+                <MudTextField @bind-Value="_joinPin"
+                              Label="PIN (if locked)"
+                              Variant="Variant.Outlined"
+                              MaxLength="12"
+                              Class="mb-3" />
+                @if (!string.IsNullOrEmpty(_joinError))
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-3">@_joinError</MudAlert>
+                }
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Secondary"
+                           FullWidth="true"
+                           Size="Size.Large"
+                           Disabled="_busy"
+                           StartIcon="@Icons.Material.Filled.QrCodeScanner"
+                           OnClick="JoinRoomAsync">
+                    Join Room Remote
+                </MudButton>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private string? _createPin;
+    private string? _createError;
+    private string _joinCode = string.Empty;
+    private string? _joinPin;
+    private string? _joinError;
+    private bool _busy;
+
+    private async Task CreateRoomAsync()
+    {
+        _busy = true;
+        _createError = null;
+        try
+        {
+            var res = await KaraokeClient.CreateRoomAsync(_createPin);
+            if (res.Success && res.Room is not null)
+            {
+                Nav.NavigateTo($"/screen/{res.Room.RoomCode}");
+            }
+            else
+            {
+                _createError = res.Error ?? "Failed to create room.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _createError = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task JoinRoomAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_joinCode))
+        {
+            _joinError = "Please enter a room code.";
+            return;
+        }
+
+        _busy = true;
+        _joinError = null;
+        try
+        {
+            var code = _joinCode.Trim().ToUpperInvariant();
+            var res = await KaraokeClient.JoinRoomAsync(new JoinRoomRequest
+            {
+                RoomCode = code,
+                Role = RoomRole.Remote,
+                Pin = _joinPin
+            });
+
+            if (res.Success)
+            {
+                var query = string.IsNullOrWhiteSpace(_joinPin) ? string.Empty : $"?pin={Uri.EscapeDataString(_joinPin.Trim())}";
+                Nav.NavigateTo($"/remote/{code}{query}");
+            }
+            else
+            {
+                _joinError = res.Error ?? "Unable to join room.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _joinError = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

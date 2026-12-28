@@ -1,0 +1,341 @@
+@page "/remote/{RoomCode}"
+@using Microsoft.AspNetCore.SignalR.Client
+@implements IDisposable
+@inject KaraokeClientService KaraokeClient
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<PageTitle>Remote @RoomCode | Nitk Karaoke</PageTitle>
+
+<MudPaper Elevation="4" Class="pa-4 mb-4">
+    <div class="d-flex justify-space-between align-center flex-wrap gap-2">
+        <div>
+            <div class="d-flex align-center gap-2">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">REMOTE CONTROL</MudText>
+                <MudChip T="string" Size="Size.Small" Color="@ConnectionColor" Variant="Variant.Outlined">
+                    @_connectionState
+                </MudChip>
+            </div>
+            <MudText Typo="Typo.h5" Class="karaoke-title" Color="Color.Primary">Room @RoomCode.ToUpperInvariant()</MudText>
+        </div>
+        <div class="d-flex gap-1 flex-wrap">
+            <MudIconButton Icon="@Icons.Material.Filled.VolumeDown"
+                           Color="Color.Inherit"
+                           title="Volume Down"
+                           OnClick="() => KaraokeClient.SendVolumeCommandAsync(RoomCode, -10, false)" />
+            <MudIconButton Icon="@Icons.Material.Filled.VolumeOff"
+                           Color="Color.Inherit"
+                           title="Mute / Unmute"
+                           OnClick="() => KaraokeClient.SendVolumeCommandAsync(RoomCode, 0, true)" />
+            <MudIconButton Icon="@Icons.Material.Filled.VolumeUp"
+                           Color="Color.Inherit"
+                           title="Volume Up"
+                           OnClick="() => KaraokeClient.SendVolumeCommandAsync(RoomCode, 10, false)" />
+            <MudIconButton Icon="@Icons.Material.Filled.PlayArrow"
+                           Color="Color.Secondary"
+                           Variant="Variant.Outlined"
+                           OnClick="() => KaraokeClient.SetPlaybackStateAsync(RoomCode, PlaybackState.Playing)" />
+            <MudIconButton Icon="@Icons.Material.Filled.Pause"
+                           Color="Color.Warning"
+                           Variant="Variant.Outlined"
+                           OnClick="() => KaraokeClient.SetPlaybackStateAsync(RoomCode, PlaybackState.Paused)" />
+            <MudIconButton Icon="@Icons.Material.Filled.SkipNext"
+                           Color="Color.Primary"
+                           Variant="Variant.Filled"
+                           OnClick="() => KaraokeClient.NextSongAsync(RoomCode)" />
+        </div>
+    </div>
+</MudPaper>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+
+<MudGrid Spacing="3">
+    <MudItem xs="12" md="6">
+        <MudPaper Elevation="4" Class="pa-4 mb-4">
+            <MudText Typo="Typo.h6" Class="mb-3">Queue by YouTube URL or Video ID</MudText>
+            <MudTextField Value="_youtubeInput"
+                          ValueChanged="(string val) => OnYouTubeInputChangedAsync(val)"
+                          Immediate="false"
+                          Label="YouTube URL or Video ID"
+                          Placeholder="https://youtu.be/... or 11-char ID"
+                          Variant="Variant.Outlined"
+                          Class="mb-2" />
+            <MudTextField @bind-Value="_customTitle"
+                          Label="Song Title (auto-resolved if blank)"
+                          Variant="Variant.Outlined"
+                          HelperText="@(_resolvingTitle ? "Resolving title from YouTube..." : null)"
+                          Class="mb-2" />
+            <MudTextField Value="_requestedBy"
+                          ValueChanged="(string val) => OnRequestedByChangedAsync(val)"
+                          Label="Your Name"
+                          Placeholder="Guest"
+                          Variant="Variant.Outlined"
+                          Class="mb-3" />
+            <MudGrid Spacing="2">
+                <MudItem xs="6">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               FullWidth="true"
+                               StartIcon="@Icons.Material.Filled.QueueMusic"
+                               OnClick="() => AddCustomSongAsync(false)">
+                        Add to Queue
+                    </MudButton>
+                </MudItem>
+                <MudItem xs="6">
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Secondary"
+                               FullWidth="true"
+                               StartIcon="@Icons.Material.Filled.VerticalAlignTop"
+                               OnClick="() => AddCustomSongAsync(true)">
+                        Play Next
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+
+        <MudPaper Elevation="4" Class="pa-4">
+            <MudText Typo="Typo.h6" Class="mb-2">Quick Catalog (Zero API Quota)</MudText>
+            <MudList T="CatalogTrack" Dense="true">
+                @foreach (var track in _catalog)
+                {
+                    <MudListItem>
+                        <div class="d-flex justify-space-between align-center" style="width:100%;">
+                            <div>
+                                <MudText Typo="Typo.body2">@track.Title</MudText>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">@track.Artist • @track.Category</MudText>
+                            </div>
+                            <MudIconButton Icon="@Icons.Material.Filled.AddCircle"
+                                           Color="Color.Secondary"
+                                           OnClick="() => AddCatalogTrackAsync(track)" />
+                        </div>
+                    </MudListItem>
+                }
+            </MudList>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <MudPaper Elevation="4" Class="pa-4">
+            <MudText Typo="Typo.h6" Class="mb-2">Now Playing</MudText>
+            @if (_room?.CurrentSong is not null)
+            {
+                <MudAlert Severity="Severity.Info" Icon="@Icons.Material.Filled.MusicNote" Class="mb-3">
+                    <b>@_room.CurrentSong.Title</b> — requested by @_room.CurrentSong.RequestedBy
+                </MudAlert>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">Nothing playing right now.</MudText>
+            }
+
+            <MudText Typo="Typo.h6" Class="mb-2">Queue (@(_room?.Queue.Count ?? 0))</MudText>
+            @if (_room?.Queue is { Count: > 0 })
+            {
+                <MudList T="SongItem" Dense="true">
+                    @foreach (var song in _room.Queue)
+                    {
+                        <MudListItem>
+                            <div class="d-flex justify-space-between align-center" style="width:100%;">
+                                <div>
+                                    <MudText Typo="Typo.body2">@song.Title</MudText>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">by @song.RequestedBy</MudText>
+                                </div>
+                                <div class="d-flex">
+                                    <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward"
+                                                   Size="Size.Small"
+                                                   OnClick="() => KaraokeClient.MoveSongUpAsync(RoomCode, song.Id)" />
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                   Size="Size.Small"
+                                                   Color="Color.Error"
+                                                   OnClick="() => KaraokeClient.RemoveSongAsync(RoomCode, song.Id)" />
+                                </div>
+                            </div>
+                        </MudListItem>
+                    }
+                </MudList>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Queue is empty.</MudText>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    [Parameter] public string RoomCode { get; set; } = string.Empty;
+    [SupplyParameterFromQuery(Name = "pin")] public string? Pin { get; set; }
+
+    private const string DisplayNameKey = "nitk:displayname";
+    private KaraokeRoomInfo? _room;
+    private List<CatalogTrack> _catalog = [];
+    private string _youtubeInput = string.Empty;
+    private string? _customTitle;
+    private string _requestedBy = "Guest";
+    private string? _error;
+    private bool _resolvingTitle;
+    private HubConnectionState _connectionState = HubConnectionState.Disconnected;
+
+    private Color ConnectionColor => _connectionState switch
+    {
+        HubConnectionState.Connected => Color.Success,
+        HubConnectionState.Reconnecting => Color.Warning,
+        _ => Color.Error
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _connectionState = KaraokeClient.ConnectionState;
+        KaraokeClient.OnRoomUpdated += HandleRoomUpdated;
+        KaraokeClient.OnConnectionStateChanged += HandleConnectionStateChanged;
+
+        try
+        {
+            _catalog = await Http.GetFromJsonAsync<List<CatalogTrack>>("/api/catalog") ?? [];
+        }
+        catch
+        {
+            _catalog = [];
+        }
+
+        if (KaraokeClient.CurrentRoom?.RoomCode.Equals(RoomCode, StringComparison.OrdinalIgnoreCase) == true)
+        {
+            _room = KaraokeClient.CurrentRoom;
+            _connectionState = KaraokeClient.ConnectionState;
+        }
+        else
+        {
+            var res = await KaraokeClient.JoinRoomAsync(new JoinRoomRequest
+            {
+                RoomCode = RoomCode,
+                Role = RoomRole.Remote,
+                Pin = Pin
+            });
+
+            if (res.Success)
+            {
+                _room = res.Room;
+                _connectionState = KaraokeClient.ConnectionState;
+            }
+            else
+            {
+                _error = res.Error ?? "Failed to join room.";
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var savedName = await JS.InvokeAsync<string>("nitkKaraokePlayer.loadPref", DisplayNameKey);
+            if (!string.IsNullOrWhiteSpace(savedName))
+            {
+                _requestedBy = savedName;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void HandleRoomUpdated(KaraokeRoomInfo room)
+    {
+        _room = room;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleConnectionStateChanged(HubConnectionState state)
+    {
+        _connectionState = state;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnYouTubeInputChangedAsync(string val)
+    {
+        _youtubeInput = val;
+        if (string.IsNullOrWhiteSpace(_customTitle) && YouTubeUrlParser.TryExtractVideoId(val, out var videoId))
+        {
+            await ResolveTitleAsync(videoId);
+        }
+    }
+
+    private async Task ResolveTitleAsync(string videoId)
+    {
+        _resolvingTitle = true;
+        try
+        {
+            var meta = await Http.GetFromJsonAsync<YouTubeMetaDto>($"/api/yt/meta?videoId={Uri.EscapeDataString(videoId)}");
+            if (meta is not null && !string.IsNullOrWhiteSpace(meta.Title))
+            {
+                _customTitle = meta.Title;
+            }
+        }
+        catch
+        {
+            // Fallback to default video ID title on server
+        }
+        finally
+        {
+            _resolvingTitle = false;
+        }
+    }
+
+    private async Task OnRequestedByChangedAsync(string val)
+    {
+        _requestedBy = string.IsNullOrWhiteSpace(val) ? "Guest" : val;
+        await JS.InvokeVoidAsync("nitkKaraokePlayer.savePref", DisplayNameKey, _requestedBy);
+    }
+
+    private async Task AddCustomSongAsync(bool playNext)
+    {
+        _error = null;
+        if (string.IsNullOrWhiteSpace(_customTitle) && YouTubeUrlParser.TryExtractVideoId(_youtubeInput, out var videoId))
+        {
+            await ResolveTitleAsync(videoId);
+        }
+
+        var res = await KaraokeClient.EnqueueSongAsync(new EnqueueSongRequest
+        {
+            RoomCode = RoomCode,
+            YouTubeInput = _youtubeInput,
+            Title = _customTitle,
+            RequestedBy = _requestedBy,
+            PlayNext = playNext
+        });
+
+        if (res.Success)
+        {
+            _youtubeInput = string.Empty;
+            _customTitle = null;
+        }
+        else
+        {
+            _error = res.Error;
+        }
+    }
+
+    private async Task AddCatalogTrackAsync(CatalogTrack track)
+    {
+        _error = null;
+        var res = await KaraokeClient.EnqueueSongAsync(new EnqueueSongRequest
+        {
+            RoomCode = RoomCode,
+            YouTubeInput = track.YouTubeVideoId,
+            Title = $"{track.Title} - {track.Artist}",
+            RequestedBy = _requestedBy
+        });
+
+        if (!res.Success)
+        {
+            _error = res.Error;
+        }
+    }
+
+    public void Dispose()
+    {
+        KaraokeClient.OnRoomUpdated -= HandleRoomUpdated;
+        KaraokeClient.OnConnectionStateChanged -= HandleConnectionStateChanged;
+    }
+}

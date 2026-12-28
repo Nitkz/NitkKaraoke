@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0E17"/>
+      <stop offset="100%" stop-color="#11172A"/>
+    </linearGradient>
+    <linearGradient id="pinkBtn" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FF3B6B"/>
+      <stop offset="100%" stop-color="#FF5E8A"/>
+    </linearGradient>
+    <style>
+      .t { font-family: 'Segoe UI', 'Bai Jamjuree', sans-serif; fill: #F8FAFC; }
+      .m { font-family: 'Segoe UI', 'Bai Jamjuree', sans-serif; fill: #94A3B8; }
+      .c { font-family: 'Consolas', 'Kanit', monospace; font-weight: 700; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <!-- Header -->
+  <text x="48" y="58" class="t" font-size="28" font-weight="700">Nitk Karaoke — Smart TV 6-Digit Pairing (/tv)</text>
+  <text x="48" y="88" class="m" font-size="16">Pair any Smart TV browser to your room in 3 quick steps without typing long URLs on a TV remote</text>
+
+  <!-- Step 1 Card -->
+  <rect x="48" y="124" width="368" height="540" rx="18" fill="#141928" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+  <rect x="72" y="148" width="94" height="28" rx="14" fill="rgba(34,211,238,0.15)" stroke="#22D3EE"/>
+  <text x="119" y="167" class="t" font-size="13" font-weight="700" text-anchor="middle" fill="#22D3EE">STEP 1</text>
+  <text x="72" y="210" class="t" font-size="22" font-weight="700">Open /tv on Smart TV</text>
+  <text x="72" y="236" class="m" font-size="14">Visit your-domain.com/tv on TV browser</text>
+
+  <!-- TV Bezel Frame -->
+  <rect x="72" y="264" width="320" height="236" rx="14" fill="#0B0E17" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="2"/>
+  <text x="232" y="302" class="m" font-size="13" text-anchor="middle">NITK KARAOKE • PAIR THIS TV</text>
+  <rect x="102" y="324" width="260" height="84" rx="12" fill="#141928" stroke="#22D3EE" stroke-width="1.5"/>
+  <text x="232" y="382" class="c" font-size="44" fill="#22D3EE" text-anchor="middle" letter-spacing="6">482 915</text>
+  <text x="232" y="438" class="m" font-size="13" text-anchor="middle">Enter this 6-digit code on your phone</text>
+  <text x="232" y="460" class="m" font-size="12" text-anchor="middle" fill="#64748B">Code expires automatically in 10 minutes</text>
+  <!-- TV Stand -->
+  <rect x="192" y="500" width="80" height="10" rx="4" fill="#1C2338"/>
+  <rect x="156" y="510" width="152" height="8" rx="4" fill="#1C2338"/>
+  <text x="232" y="560" class="m" font-size="14" text-anchor="middle">Or use TV remote to press</text>
+  <rect x="116" y="576" width="232" height="44" rx="10" fill="#1C2338" stroke="rgba(255,255,255,0.12)"/>
+  <text x="232" y="603" class="t" font-size="14" font-weight="600" text-anchor="middle">Reopen Last Room (K7M9P2)</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M424 394 L448 394" stroke="#22D3EE" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="448,386 460,394 448,402" fill="#22D3EE"/>
+
+  <!-- Step 2 Card -->
+  <rect x="464" y="124" width="352" height="540" rx="18" fill="#141928" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+  <rect x="488" y="148" width="94" height="28" rx="14" fill="rgba(255,59,107,0.15)" stroke="#FF3B6B"/>
+  <text x="535" y="167" class="t" font-size="13" font-weight="700" text-anchor="middle" fill="#FF3B6B">STEP 2</text>
+  <text x="488" y="210" class="t" font-size="22" font-weight="700">Enter Code on Phone</text>
+  <text x="488" y="236" class="m" font-size="14">Tap "Send to TV" inside your room</text>
+
+  <!-- Phone Dialog Wireframe -->
+  <rect x="498" y="264" width="284" height="366" rx="22" fill="#0B0E17" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+  <text x="522" y="302" class="t" font-size="17" font-weight="700">Send Room to TV</text>
+  <rect x="688" y="284" width="72" height="24" rx="12" fill="rgba(34,211,238,0.14)"/>
+  <text x="724" y="300" class="c" font-size="12" fill="#22D3EE" text-anchor="middle">K7M9P2</text>
+  <text x="522" y="334" class="m" font-size="13">6-Digit TV Pairing Code</text>
+  <rect x="522" y="348" width="236" height="54" rx="10" fill="#141928" stroke="#FF3B6B" stroke-width="1.5"/>
+  <text x="640" y="384" class="c" font-size="28" fill="#F8FAFC" text-anchor="middle" letter-spacing="5">482915</text>
+  <rect x="522" y="420" width="236" height="46" rx="10" fill="url(#pinkBtn)"/>
+  <text x="640" y="449" class="t" font-size="15" font-weight="700" text-anchor="middle">Send Room to TV</text>
+
+  <line x1="522" y1="490" x2="758" y2="490" stroke="rgba(255,255,255,0.08)"/>
+  <text x="522" y="518" class="t" font-size="13" font-weight="600">No TV Browser? Cast Guides:</text>
+  <rect x="522" y="532" width="72" height="30" rx="8" fill="#141928" stroke="rgba(255,255,255,0.1)"/>
+  <text x="558" y="551" class="m" font-size="12" text-anchor="middle">AirPlay</text>
+  <rect x="604" y="532" width="72" height="30" rx="8" fill="#141928" stroke="rgba(255,255,255,0.1)"/>
+  <text x="640" y="551" class="m" font-size="12" text-anchor="middle">Android</text>
+  <rect x="686" y="532" width="72" height="30" rx="8" fill="#141928" stroke="rgba(255,255,255,0.1)"/>
+  <text x="722" y="551" class="m" font-size="12" text-anchor="middle">Chrome</text>
+  <text x="522" y="594" class="m" font-size="12">Step-by-step screen mirror tips built in</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M824 394 L848 394" stroke="#34D399" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="848,386 860,394 848,402" fill="#34D399"/>
+
+  <!-- Step 3 Card -->
+  <rect x="864" y="124" width="368" height="540" rx="18" fill="#141928" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+  <rect x="888" y="148" width="94" height="28" rx="14" fill="rgba(52,211,153,0.15)" stroke="#34D399"/>
+  <text x="935" y="167" class="t" font-size="13" font-weight="700" text-anchor="middle" fill="#34D399">STEP 3</text>
+  <text x="888" y="210" class="t" font-size="22" font-weight="700">TV Plays • Phone Controls</text>
+  <text x="888" y="236" class="m" font-size="14">TV auto-navigates to /screen/K7M9P2</text>
+
+  <!-- TV Now Playing Mini -->
+  <rect x="888" y="264" width="320" height="176" rx="14" fill="#0B0E17" stroke="#34D399" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="900" y="276" width="296" height="24" rx="6" fill="#141928"/>
+  <text x="912" y="293" class="t" font-size="11" fill="#FF3B6B" font-weight="700">LIVE</text>
+  <text x="946" y="293" class="t" font-size="11">Bohemian Rhapsody (Karaoke)</text>
+  <rect x="900" y="308" width="212" height="118" rx="8" fill="#1C2338"/>
+  <text x="1006" y="372" class="t" font-size="14" text-anchor="middle">YouTube Stage</text>
+  <rect x="1120" y="308" width="76" height="118" rx="8" fill="#141928"/>
+  <rect x="1132" y="320" width="52" height="52" rx="6" fill="#FFFFFF"/>
+  <text x="1158" y="350" class="c" font-size="11" fill="#0B0E17" text-anchor="middle">QR</text>
+  <text x="1158" y="394" class="c" font-size="11" fill="#22D3EE" text-anchor="middle">K7M9P2</text>
+
+  <!-- Phone Switch Confirmation -->
+  <rect x="888" y="464" width="320" height="168" rx="14" fill="#0B0E17" stroke="rgba(52,211,153,0.4)"/>
+  <circle cx="922" cy="500" r="14" fill="rgba(52,211,153,0.2)"/>
+  <text x="922" y="505" class="t" font-size="15" fill="#34D399" text-anchor="middle" font-weight="700">✓</text>
+  <text x="948" y="497" class="t" font-size="16" font-weight="700" fill="#34D399">Sent to TV!</text>
+  <text x="948" y="517" class="m" font-size="12">TV is now opening room K7M9P2</text>
+  <rect x="910" y="542" width="276" height="44" rx="10" fill="url(#pinkBtn)"/>
+  <text x="1048" y="569" class="t" font-size="14" font-weight="700" text-anchor="middle">Switch This Device to Remote</text>
+  <text x="1048" y="610" class="m" font-size="11" text-anchor="middle">Prevents duplicate audio from phone &amp; TV</text>
+</svg>

@@ -1,0 +1,14 @@
+## .NET / Visual Studio / Rider
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.cache
+*.log
+TestResults/
+publish/
+appsettings.Production.json
+*.db
+*.sqlite

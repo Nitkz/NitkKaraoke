@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0E17"/>
+      <stop offset="100%" stop-color="#11172A"/>
+    </linearGradient>
+    <style>
+      .t { font-family: 'Segoe UI', 'Bai Jamjuree', sans-serif; fill: #F8FAFC; }
+      .m { font-family: 'Segoe UI', 'Bai Jamjuree', sans-serif; fill: #94A3B8; }
+      .c { font-family: 'Consolas', 'Kanit', monospace; font-weight: 700; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <text x="48" y="54" class="t" font-size="26" font-weight="700">Nitk Karaoke — 4-Digit Host PIN Lock &amp; Room Library</text>
+  <text x="48" y="82" class="m" font-size="15">Protect queue order without blocking guests from adding songs, plus room-wide Favorites, History &amp; Party Stats</text>
+
+  <!-- LEFT PANEL: HOST PIN PERMISSIONS -->
+  <rect x="48" y="112" width="576" height="568" rx="18" fill="#141928" stroke="rgba(255,255,255,0.1)"/>
+  <rect x="76" y="140" width="134" height="28" rx="14" fill="rgba(251,191,36,0.15)" stroke="#FBBF24"/>
+  <text x="143" y="159" class="t" font-size="12" font-weight="700" fill="#FBBF24" text-anchor="middle">HOST LOCK</text>
+  <text x="76" y="198" class="t" font-size="22" font-weight="700">Remote Permissions</text>
+
+  <!-- Rule 1: Everyone -->
+  <rect x="76" y="218" width="520" height="82" rx="12" fill="#0B0E17" stroke="rgba(52,211,153,0.4)"/>
+  <text x="98" y="246" class="t" font-size="14" font-weight="700" fill="#34D399">✓ Everyone Can Always:</text>
+  <text x="98" y="274" class="m" font-size="13">Add songs to end of queue • Skip • Volume • Live Stickers • DJ SFX</text>
+
+  <!-- Rule 2: Host PIN -->
+  <rect x="76" y="314" width="520" height="82" rx="12" fill="#0B0E17" stroke="rgba(251,191,36,0.5)"/>
+  <text x="98" y="342" class="t" font-size="14" font-weight="700" fill="#FBBF24">🔒 4-Digit Host PIN Required For:</text>
+  <text x="98" y="370" class="m" font-size="13">Play Next • Play Now • Reorder Queue • Shuffle • Clear All</text>
+
+  <!-- Toggle & 4-digit PIN boxes -->
+  <rect x="76" y="416" width="520" height="52" rx="12" fill="#0B0E17"/>
+  <text x="98" y="447" class="t" font-size="15" font-weight="600">Enable Host Lock Mode</text>
+  <rect x="524" y="428" width="52" height="28" rx="14" fill="#FF3B6B"/>
+  <circle cx="562" cy="442" r="10" fill="#FFFFFF"/>
+
+  <text x="76" y="502" class="m" font-size="13">4-Digit Host PIN (changing PIN immediately revokes old unlocked phones)</text>
+  <rect x="76" y="518" width="70" height="66" rx="12" fill="#0B0E17" stroke="#FBBF24" stroke-width="1.5"/>
+  <text x="111" y="562" class="c" font-size="30" fill="#F8FAFC" text-anchor="middle">2</text>
+  <rect x="160" y="518" width="70" height="66" rx="12" fill="#0B0E17" stroke="#FBBF24" stroke-width="1.5"/>
+  <text x="195" y="562" class="c" font-size="30" fill="#F8FAFC" text-anchor="middle">5</text>
+  <rect x="244" y="518" width="70" height="66" rx="12" fill="#0B0E17" stroke="#FBBF24" stroke-width="1.5"/>
+  <text x="279" y="562" class="c" font-size="30" fill="#F8FAFC" text-anchor="middle">7</text>
+  <rect x="328" y="518" width="70" height="66" rx="12" fill="#0B0E17" stroke="#FBBF24" stroke-width="1.5"/>
+  <text x="363" y="562" class="c" font-size="30" fill="#F8FAFC" text-anchor="middle">0</text>
+  <rect x="420" y="528" width="176" height="46" rx="10" fill="#1C2338" stroke="rgba(255,255,255,0.15)"/>
+  <text x="508" y="556" class="t" font-size="14" font-weight="600" text-anchor="middle">Randomize PIN</text>
+
+  <rect x="76" y="608" width="520" height="46" rx="10" fill="#FF3B6B"/>
+  <text x="336" y="636" class="t" font-size="15" font-weight="700" text-anchor="middle">Save Permissions / Unlock Host on Phone</text>
+
+  <!-- RIGHT PANEL: LIBRARY & PARTY STATS -->
+  <rect x="656" y="112" width="576" height="568" rx="18" fill="#141928" stroke="rgba(255,255,255,0.1)"/>
+  <text x="684" y="152" class="t" font-size="22" font-weight="700">Room Library &amp; Party Stats</text>
+
+  <!-- Segmented Tabs -->
+  <rect x="684" y="170" width="520" height="40" rx="10" fill="#0B0E17"/>
+  <text x="770" y="195" class="m" font-size="13" text-anchor="middle">★ Favorites (6)</text>
+  <text x="944" y="195" class="m" font-size="13" text-anchor="middle">History (24)</text>
+  <rect x="1034" y="174" width="166" height="32" rx="8" fill="#22D3EE"/>
+  <text x="1117" y="195" class="t" font-size="13" font-weight="700" fill="#0B0E17" text-anchor="middle">Party Stats</text>
+
+  <!-- KPI Cards -->
+  <rect x="684" y="228" width="164" height="86" rx="12" fill="#0B0E17"/>
+  <text x="766" y="268" class="c" font-size="30" fill="#FF3B6B" text-anchor="middle">24</text>
+  <text x="766" y="294" class="m" font-size="12" text-anchor="middle">Songs Played</text>
+
+  <rect x="862" y="228" width="164" height="86" rx="12" fill="#0B0E17"/>
+  <text x="944" y="268" class="c" font-size="30" fill="#22D3EE" text-anchor="middle">6</text>
+  <text x="944" y="294" class="m" font-size="12" text-anchor="middle">Active Singers</text>
+
+  <rect x="1040" y="228" width="164" height="86" rx="12" fill="#0B0E17"/>
+  <text x="1122" y="266" class="t" font-size="20" font-weight="700" fill="#FBBF24" text-anchor="middle">Thai Hits</text>
+  <text x="1122" y="294" class="m" font-size="12" text-anchor="middle">Top Genre</text>
+
+  <!-- Top Singers Bar Chart -->
+  <rect x="684" y="330" width="520" height="162" rx="12" fill="#0B0E17"/>
+  <text x="706" y="360" class="t" font-size="15" font-weight="700">Top Singers Leaderboard</text>
+
+  <text x="706" y="394" class="t" font-size="13">1. Mint</text>
+  <rect x="790" y="380" width="330" height="16" rx="8" fill="#FF3B6B"/>
+  <text x="1136" y="394" class="c" font-size="13" fill="#F8FAFC">9</text>
+
+  <text x="706" y="428" class="t" font-size="13">2. Tom</text>
+  <rect x="790" y="414" width="256" height="16" rx="8" fill="#22D3EE"/>
+  <text x="1062" y="428" class="c" font-size="13" fill="#F8FAFC">7</text>
+
+  <text x="706" y="462" class="t" font-size="13">3. Ploy</text>
+  <rect x="790" y="448" width="184" height="16" rx="8" fill="#FBBF24"/>
+  <text x="990" y="462" class="c" font-size="13" fill="#F8FAFC">5</text>
+
+  <!-- Favorites & Most Repeated -->
+  <rect x="684" y="508" width="520" height="148" rx="12" fill="#0B0E17"/>
+  <text x="706" y="538" class="t" font-size="15" font-weight="700">Most Repeated &amp; Starred Songs</text>
+  <text x="706" y="572" class="t" font-size="13">★ Bohemian Rhapsody (Karaoke) — Queen</text>
+  <rect x="1096" y="556" width="88" height="24" rx="12" fill="rgba(251,191,36,0.18)"/>
+  <text x="1140" y="572" class="c" font-size="12" fill="#FBBF24" text-anchor="middle">Played 3x</text>
+
+  <text x="706" y="610" class="t" font-size="13">★ Counting Stars (Karaoke) — OneRepublic</text>
+  <rect x="1096" y="594" width="88" height="24" rx="12" fill="rgba(34,211,238,0.18)"/>
+  <text x="1140" y="610" class="c" font-size="12" fill="#22D3EE" text-anchor="middle">Played 2x</text>
+</svg>

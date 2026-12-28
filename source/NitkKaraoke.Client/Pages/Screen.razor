@@ -1,0 +1,346 @@
+@page "/screen/{RoomCode}"
+@implements IAsyncDisposable
+@inject KaraokeClientService KaraokeClient
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Room @RoomCode | Nitk Karaoke Screen</PageTitle>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+
+<MudGrid Spacing="3">
+    <MudItem xs="12" lg="@(_showSidebar ? 8 : 12)">
+        <MudPaper Elevation="4" Class="pa-3" Style="position:relative;">
+            <div id="screen-player-container" class="yt-player-frame" style="position:relative;">
+                @if (_room?.CurrentSong is null)
+                {
+                    <div class="d-flex flex-column align-center justify-center" style="height:100%;padding:2rem;text-align:center;">
+                        <MudIcon Icon="@Icons.Material.Filled.MusicNote" Size="Size.Large" Color="Color.Secondary" />
+                        <MudText Typo="Typo.h5" Class="mt-2">Waiting for songs</MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">
+                            Scan the QR code to queue a YouTube karaoke video from your phone.
+                        </MudText>
+                    </div>
+                }
+                <div id="yt-player-host" style="width:100%;height:100%;@(_room?.CurrentSong is null ? "display:none;" : "")"></div>
+
+                @if (_showUpNextBanner && _room?.Queue is { Count: > 0 })
+                {
+                    <div style="position:absolute;bottom:16px;left:16px;right:16px;background:rgba(15,18,29,0.92);border:1px solid #4cc9f0;border-radius:10px;padding:10px 14px;z-index:20;">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">UP NEXT</MudText>
+                        <MudText Typo="Typo.subtitle1">@_room.Queue[0].Title <span style="opacity:0.7;">• @_room.Queue[0].RequestedBy</span></MudText>
+                    </div>
+                }
+
+                @if (!_showSidebar && !string.IsNullOrEmpty(_qrDataUri))
+                {
+                    <div style="position:absolute;top:14px;right:14px;background:rgba(15,18,29,0.88);padding:8px;border-radius:10px;text-align:center;z-index:20;">
+                        <img src="@_qrDataUri" alt="Scan to join" style="width:84px;height:84px;border-radius:6px;display:block;" />
+                        <MudText Typo="Typo.caption" Color="Color.Primary">@RoomCode.ToUpperInvariant()</MudText>
+                    </div>
+                }
+            </div>
+
+            <div class="d-flex align-center justify-space-between mt-3 flex-wrap gap-2">
+                <div>
+                    <MudText Typo="Typo.h6">
+                        @(_room?.CurrentSong?.Title ?? "No song playing")
+                    </MudText>
+                    @if (_room?.CurrentSong is not null)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            Requested by @_room.CurrentSong.RequestedBy • Shortcuts: Space (Play/Pause), N (Next), F (Fullscreen)
+                        </MudText>
+                    }
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Secondary"
+                               StartIcon="@Icons.Material.Filled.PlayArrow"
+                               Disabled="@(_room?.CurrentSong is null)"
+                               OnClick="() => SetPlaybackAsync(PlaybackState.Playing)">
+                        Play
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Warning"
+                               StartIcon="@Icons.Material.Filled.Pause"
+                               Disabled="@(_room?.CurrentSong is null)"
+                               OnClick="() => SetPlaybackAsync(PlaybackState.Paused)">
+                        Pause
+                    </MudButton>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.SkipNext"
+                               Disabled="@(_room?.CurrentSong is null)"
+                               OnClick="SkipSongAsync">
+                        Next
+                    </MudButton>
+                    <MudIconButton Icon="@Icons.Material.Filled.Fullscreen"
+                                   Color="Color.Inherit"
+                                   title="Toggle Fullscreen (F)"
+                                   OnClick="ToggleFullscreenAsync" />
+                    <MudIconButton Icon="@(_showSidebar ? Icons.Material.Filled.CloseFullscreen : Icons.Material.Filled.QrCode2)"
+                                   Color="Color.Secondary"
+                                   title="Toggle Queue & QR Sidebar"
+                                   OnClick="() => _showSidebar = !_showSidebar" />
+                </div>
+            </div>
+        </MudPaper>
+    </MudItem>
+
+    @if (_showSidebar)
+    {
+        <MudItem xs="12" lg="4">
+            <MudPaper Elevation="4" Class="pa-4 mb-3 text-center">
+                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">ROOM CODE</MudText>
+                <MudText Typo="Typo.h4" Class="karaoke-title" Color="Color.Primary">@RoomCode.ToUpperInvariant()</MudText>
+                @if (!string.IsNullOrEmpty(_qrDataUri))
+                {
+                    <img src="@_qrDataUri" alt="Scan to join room" style="width:170px;height:170px;border-radius:10px;margin:10px auto;display:block;" />
+                }
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Scan QR with phone • @(_room?.ConnectedRemotesCount ?? 0) remote(s) connected
+                </MudText>
+            </MudPaper>
+
+            <MudPaper Elevation="4" Class="pa-3">
+                <MudText Typo="Typo.h6" Class="mb-2">Up Next (@(_room?.Queue.Count ?? 0))</MudText>
+                @if (_room?.Queue is { Count: > 0 })
+                {
+                    <MudList T="SongItem" Dense="true">
+                        @foreach (var song in _room.Queue)
+                        {
+                            <MudListItem>
+                                <div class="d-flex justify-space-between align-center" style="width:100%;">
+                                    <div style="overflow:hidden;text-overflow:ellipsis;">
+                                        <MudText Typo="Typo.body2">@song.Title</MudText>
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary">by @song.RequestedBy</MudText>
+                                    </div>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                   Size="Size.Small"
+                                                   Color="Color.Error"
+                                                   OnClick="() => RemoveSongAsync(song.Id)" />
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Queue is empty.</MudText>
+                }
+            </MudPaper>
+        </MudItem>
+    }
+</MudGrid>
+
+@code {
+    [Parameter] public string RoomCode { get; set; } = string.Empty;
+
+    private KaraokeRoomInfo? _room;
+    private string? _error;
+    private string _qrDataUri = string.Empty;
+    private string? _loadedVideoId;
+    private bool _showSidebar = true;
+    private bool _showUpNextBanner;
+    private DotNetObjectReference<Screen>? _dotNetRef;
+    private CancellationTokenSource? _upNextCts;
+
+    private string HostKeyStorageKey => $"nitk:hostkey:{RoomCode.ToUpperInvariant()}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var remoteUrl = Nav.ToAbsoluteUri($"/remote/{RoomCode.ToUpperInvariant()}").ToString();
+        _qrDataUri = QrCodeGeneratorService.GenerateSvgDataUri(remoteUrl, 8);
+
+        KaraokeClient.OnRoomUpdated += HandleRoomUpdated;
+        KaraokeClient.OnPlaybackCommand += HandlePlaybackCommand;
+        KaraokeClient.OnVolumeCommand += HandleVolumeCommand;
+
+        if (KaraokeClient.CurrentRoom?.RoomCode.Equals(RoomCode, StringComparison.OrdinalIgnoreCase) == true)
+        {
+            _room = KaraokeClient.CurrentRoom;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("nitkKaraokePlayer.init", _dotNetRef);
+
+            if (!string.IsNullOrEmpty(KaraokeClient.HostKey))
+            {
+                await JS.InvokeVoidAsync("nitkKaraokePlayer.savePref", HostKeyStorageKey, KaraokeClient.HostKey);
+            }
+
+            if (_room is null)
+            {
+                var savedHostKey = await JS.InvokeAsync<string>("nitkKaraokePlayer.loadPref", HostKeyStorageKey);
+                var hostKeyToUse = !string.IsNullOrEmpty(KaraokeClient.HostKey) ? KaraokeClient.HostKey : savedHostKey;
+
+                var res = await KaraokeClient.JoinRoomAsync(new JoinRoomRequest
+                {
+                    RoomCode = RoomCode,
+                    Role = RoomRole.Screen,
+                    HostKey = hostKeyToUse
+                });
+
+                if (res.Success)
+                {
+                    _room = res.Room;
+                    if (!string.IsNullOrEmpty(res.HostKey))
+                    {
+                        await JS.InvokeVoidAsync("nitkKaraokePlayer.savePref", HostKeyStorageKey, res.HostKey);
+                    }
+                }
+                else
+                {
+                    _error = res.Error ?? "Could not attach screen to room.";
+                }
+            }
+
+            await SyncVideoIfNeededAsync();
+            StartUpNextMonitor();
+            StateHasChanged();
+        }
+    }
+
+    private void StartUpNextMonitor()
+    {
+        _upNextCts = new CancellationTokenSource();
+        var token = _upNextCts.Token;
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                try
+                {
+                    var remaining = await JS.InvokeAsync<double>("nitkKaraokePlayer.getRemainingSeconds", token);
+                    var shouldShow = remaining is >= 0 and <= 12 && (_room?.Queue.Count ?? 0) > 0;
+                    if (shouldShow != _showUpNextBanner)
+                    {
+                        _showUpNextBanner = shouldShow;
+                        await InvokeAsync(StateHasChanged);
+                    }
+                }
+                catch
+                {
+                    // Ignore transient interop errors
+                }
+            }
+        }, token);
+    }
+
+    private void HandleRoomUpdated(KaraokeRoomInfo room)
+    {
+        _room = room;
+        _ = InvokeAsync(async () =>
+        {
+            await SyncVideoIfNeededAsync();
+            StateHasChanged();
+        });
+    }
+
+    private void HandlePlaybackCommand(string command)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (command == nameof(PlaybackState.Playing))
+            {
+                await JS.InvokeVoidAsync("nitkKaraokePlayer.play");
+            }
+            else if (command == nameof(PlaybackState.Paused))
+            {
+                await JS.InvokeVoidAsync("nitkKaraokePlayer.pause");
+            }
+        });
+    }
+
+    private void HandleVolumeCommand(int delta, bool isMuteToggle)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (isMuteToggle)
+            {
+                await JS.InvokeVoidAsync("nitkKaraokePlayer.toggleMute");
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("nitkKaraokePlayer.adjustVolume", delta);
+            }
+        });
+    }
+
+    private async Task SyncVideoIfNeededAsync()
+    {
+        var targetId = _room?.CurrentSong?.YouTubeVideoId;
+        if (!string.IsNullOrEmpty(targetId) && targetId != _loadedVideoId)
+        {
+            _loadedVideoId = targetId;
+            _showUpNextBanner = false;
+            await JS.InvokeVoidAsync("nitkKaraokePlayer.loadVideo", targetId);
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnVideoEnded()
+    {
+        _loadedVideoId = null;
+        _showUpNextBanner = false;
+        await KaraokeClient.NextSongAsync(RoomCode);
+    }
+
+    [JSInvokable]
+    public async Task OnShortcutTogglePlay()
+    {
+        if (_room?.CurrentSong is null) return;
+        var nextState = _room.PlaybackState == PlaybackState.Playing
+            ? PlaybackState.Paused
+            : PlaybackState.Playing;
+        await SetPlaybackAsync(nextState);
+    }
+
+    [JSInvokable]
+    public Task OnShortcutNext() =>
+        _room?.CurrentSong is null ? Task.CompletedTask : SkipSongAsync();
+
+    private Task ToggleFullscreenAsync() =>
+        JS.InvokeVoidAsync("nitkKaraokePlayer.toggleFullscreen", "screen-player-container").AsTask();
+
+    private Task SkipSongAsync()
+    {
+        _loadedVideoId = null;
+        _showUpNextBanner = false;
+        return KaraokeClient.NextSongAsync(RoomCode);
+    }
+
+    private Task SetPlaybackAsync(PlaybackState state) =>
+        KaraokeClient.SetPlaybackStateAsync(RoomCode, state);
+
+    private Task RemoveSongAsync(string songId) =>
+        KaraokeClient.RemoveSongAsync(RoomCode, songId);
+
+    public async ValueTask DisposeAsync()
+    {
+        _upNextCts?.Cancel();
+        _upNextCts?.Dispose();
+        KaraokeClient.OnRoomUpdated -= HandleRoomUpdated;
+        KaraokeClient.OnPlaybackCommand -= HandlePlaybackCommand;
+        KaraokeClient.OnVolumeCommand -= HandleVolumeCommand;
+        _dotNetRef?.Dispose();
+        try
+        {
+            await JS.InvokeVoidAsync("nitkKaraokePlayer.destroy");
+        }
+        catch
+        {
+            // Ignore during page unload
+        }
+    }
+}
