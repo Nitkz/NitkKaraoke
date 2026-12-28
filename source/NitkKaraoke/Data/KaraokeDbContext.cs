@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using LiteDB;
 using Microsoft.EntityFrameworkCore;
 
 namespace NitkKaraoke.Data;
@@ -98,13 +99,33 @@ public sealed record UserProfileDto(
 
 /// <summary>
 /// Provides optional persistence backed by <see cref="KaraokeDbContext"/> when registered,
-/// while falling back gracefully to in-memory / App_Data JSONL storage so guest mode works with zero DB config.
+/// while falling back gracefully to in-memory / App_Data LiteDB storage so guest mode works with zero DB config.
 /// </summary>
-public sealed class OptionalPersistenceService
+public sealed class OptionalPersistenceService : IDisposable
 {
     public const int MaxSavedRooms = 5;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private sealed class FeedbackDocument
+    {
+        [BsonId]
+        public ObjectId Id { get; set; } = ObjectId.NewObjectId();
+        public string Category { get; set; } = string.Empty;
+        public string Message { get; set; } = string.Empty;
+        public string? RoomCode { get; set; }
+        public string? UserEmail { get; set; }
+        public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    }
+
+    private sealed class LegacyFeedbackLine
+    {
+        public string? Category { get; set; }
+        public string? Message { get; set; }
+        public string? RoomCode { get; set; }
+        public string? UserEmail { get; set; }
+        public DateTime? CreatedAtUtc { get; set; }
+    }
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IWebHostEnvironment _env;
@@ -112,7 +133,9 @@ public sealed class OptionalPersistenceService
     private readonly SemaphoreSlim _dbInitLock = new(1, 1);
     private readonly SemaphoreSlim _fileLock = new(1, 1);
     private readonly ConcurrentDictionary<string, UserProfileDto> _memoryProfiles = new(StringComparer.Ordinal);
+    private LiteDatabase? _feedbackDb;
     private volatile bool _dbInitialized;
+    private bool _disposed;
 
     public OptionalPersistenceService(
         IServiceScopeFactory scopeFactory,
@@ -246,14 +269,14 @@ public sealed class OptionalPersistenceService
             entity = new UserProfileEntity
             {
                 GoogleSubject = googleSubject,
-                SavedRoomsJson = JsonSerializer.Serialize(normalized, JsonOptions),
+                SavedRoomsJson = System.Text.Json.JsonSerializer.Serialize(normalized, JsonOptions),
                 UpdatedAtUtc = DateTime.UtcNow
             };
             db.UserProfiles.Add(entity);
         }
         else
         {
-            entity.SavedRoomsJson = JsonSerializer.Serialize(normalized, JsonOptions);
+            entity.SavedRoomsJson = System.Text.Json.JsonSerializer.Serialize(normalized, JsonOptions);
             entity.UpdatedAtUtc = DateTime.UtcNow;
         }
 
@@ -297,13 +320,13 @@ public sealed class OptionalPersistenceService
             userEmail ?? "guest",
             message);
 
-        await AppendFeedbackFallbackAsync(new
+        await AppendFeedbackFallbackAsync(new FeedbackDocument
         {
-            category,
-            message,
-            roomCode,
-            userEmail,
-            createdAtUtc = createdAt
+            Category = category,
+            Message = message,
+            RoomCode = roomCode,
+            UserEmail = userEmail,
+            CreatedAtUtc = createdAt
         }, ct);
     }
 
@@ -329,19 +352,19 @@ public sealed class OptionalPersistenceService
         }
     }
 
-    private async Task AppendFeedbackFallbackAsync(object entry, CancellationToken ct)
+    private async Task AppendFeedbackFallbackAsync(FeedbackDocument entry, CancellationToken ct)
     {
         try
         {
-            var appDataDir = Path.Combine(_env.ContentRootPath, "App_Data");
-            Directory.CreateDirectory(appDataDir);
-            var filePath = Path.Combine(appDataDir, "feedback.jsonl");
-            var line = JsonSerializer.Serialize(entry, JsonOptions) + Environment.NewLine;
-
             await _fileLock.WaitAsync(ct);
             try
             {
-                await File.AppendAllTextAsync(filePath, line, ct);
+                if (_disposed) return;
+
+                var db = EnsureFeedbackLiteDb();
+                var collection = db.GetCollection<FeedbackDocument>("feedbacks");
+                collection.EnsureIndex(x => x.CreatedAtUtc);
+                collection.Insert(entry);
             }
             finally
             {
@@ -350,8 +373,82 @@ public sealed class OptionalPersistenceService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to write feedback fallback file in App_Data.");
+            _logger.LogWarning(ex, "Failed to write feedback fallback LiteDB in App_Data.");
         }
+    }
+
+    private LiteDatabase EnsureFeedbackLiteDb()
+    {
+        if (_feedbackDb is not null)
+        {
+            return _feedbackDb;
+        }
+
+        var appDataDir = Path.Combine(_env.ContentRootPath, "App_Data");
+        Directory.CreateDirectory(appDataDir);
+        var dbPath = Path.Combine(appDataDir, "feedback.db");
+
+        _feedbackDb = new LiteDatabase(new ConnectionString
+        {
+            Filename = dbPath,
+            Connection = ConnectionType.Direct
+        });
+
+        var legacyJsonlPath = Path.Combine(appDataDir, "feedback.jsonl");
+        MigrateLegacyFeedbackJsonl(_feedbackDb, legacyJsonlPath);
+        return _feedbackDb;
+    }
+
+    private void MigrateLegacyFeedbackJsonl(LiteDatabase db, string legacyJsonlPath)
+    {
+        if (!File.Exists(legacyJsonlPath))
+        {
+            return;
+        }
+
+        try
+        {
+            var collection = db.GetCollection<FeedbackDocument>("feedbacks");
+            collection.EnsureIndex(x => x.CreatedAtUtc);
+
+            foreach (var line in File.ReadLines(legacyJsonlPath))
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                try
+                {
+                    var parsed = System.Text.Json.JsonSerializer.Deserialize<LegacyFeedbackLine>(line, JsonOptions);
+                    if (parsed is null || string.IsNullOrWhiteSpace(parsed.Message)) continue;
+
+                    collection.Insert(new FeedbackDocument
+                    {
+                        Category = string.IsNullOrWhiteSpace(parsed.Category) ? "general" : parsed.Category,
+                        Message = parsed.Message,
+                        RoomCode = parsed.RoomCode,
+                        UserEmail = parsed.UserEmail,
+                        CreatedAtUtc = parsed.CreatedAtUtc?.ToUniversalTime() ?? DateTime.UtcNow
+                    });
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    // Skip malformed line
+                }
+            }
+
+            File.Delete(legacyJsonlPath);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to migrate legacy feedback.jsonl to LiteDB.");
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _feedbackDb?.Dispose();
+        _fileLock.Dispose();
+        _dbInitLock.Dispose();
     }
 
     private static IReadOnlyList<SavedRoomEntry> DeserializeRooms(string? json)
@@ -363,7 +460,7 @@ public sealed class OptionalPersistenceService
 
         try
         {
-            var parsed = JsonSerializer.Deserialize<List<SavedRoomEntry>>(json, JsonOptions);
+            var parsed = System.Text.Json.JsonSerializer.Deserialize<List<SavedRoomEntry>>(json, JsonOptions);
             return parsed is null ? [] : NormalizeRooms(parsed);
         }
         catch

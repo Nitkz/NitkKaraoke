@@ -2,37 +2,66 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using LiteDB;
 using Microsoft.Extensions.Caching.Memory;
 using NitkKaraoke.Shared.Models;
 
 namespace NitkKaraoke.Services;
 
 /// <summary>
-/// 2-tier persistent search cache (L1 <see cref="IMemoryCache"/> + L2 disk JSON under <c>App_Data/search-cache</c>)
-/// with 24–72h TTL and popular query tracking for autocomplete and trending endpoints.
+/// 2-tier persistent search cache (L1 <see cref="IMemoryCache"/> + L2 LiteDB database at <c>App_Data/search-cache.db</c>)
+/// with 24–72h TTL, blocked video tracking, and popular query tracking for autocomplete and trending endpoints.
 /// </summary>
-public sealed class PersistentSearchCache
+public sealed class PersistentSearchCache : IDisposable
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private const int MaxPopularQueries = 200;
+    private const int MaxBlockedVideos = 1000;
+
+    private static readonly JsonSerializerOptions LegacyJsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         WriteIndented = false
     };
 
-    private sealed class DiskCacheEntry
+    private sealed class LegacyDiskCacheEntry
     {
         public DateTime ExpiresAtUtc { get; set; }
         public YouTubeSearchResponse Response { get; set; } = new();
     }
 
+    private sealed class SearchCacheDocument
+    {
+        [BsonId]
+        public string Id { get; set; } = string.Empty;
+        public DateTime ExpiresAtUtc { get; set; }
+        public YouTubeSearchResponse Response { get; set; } = new();
+    }
+
+    private sealed class PopularQueryDocument
+    {
+        [BsonId]
+        public string Id { get; set; } = string.Empty;
+        public string Query { get; set; } = string.Empty;
+        public int Count { get; set; }
+    }
+
+    private sealed class BlockedVideoDocument
+    {
+        [BsonId]
+        public string Id { get; set; } = string.Empty;
+        public DateTime ExpiresAtUtc { get; set; }
+    }
+
     private readonly IMemoryCache _memoryCache;
-    private readonly string _cacheDirectory;
-    private readonly string _popularFilePath;
-    private readonly string _blockedFilePath;
+    private readonly LiteDatabase _db;
+    private readonly ILiteCollection<SearchCacheDocument> _searchEntries;
+    private readonly ILiteCollection<PopularQueryDocument> _popularCollection;
+    private readonly ILiteCollection<BlockedVideoDocument> _blockedCollection;
     private readonly TimeSpan _ttl;
     private readonly ConcurrentDictionary<string, int> _popularQueries = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, DateTime> _blockedVideos = new(StringComparer.Ordinal);
-    private readonly SemaphoreSlim _diskLock = new(1, 1);
+    private readonly SemaphoreSlim _dbLock = new(1, 1);
+    private bool _disposed;
 
     public PersistentSearchCache(
         IMemoryCache memoryCache,
@@ -47,11 +76,28 @@ public sealed class PersistentSearchCache
         var clampedHours = Math.Clamp(configuredHours, 24, 72);
         _ttl = TimeSpan.FromHours(clampedHours);
 
-        _cacheDirectory = Path.Combine(environment.ContentRootPath, "App_Data", "search-cache");
-        Directory.CreateDirectory(_cacheDirectory);
-        _popularFilePath = Path.Combine(_cacheDirectory, "_popular.json");
-        _blockedFilePath = Path.Combine(_cacheDirectory, "_blocked.json");
+        var appDataDir = Path.Combine(environment.ContentRootPath, "App_Data");
+        Directory.CreateDirectory(appDataDir);
 
+        var dbPath = Path.Combine(appDataDir, "search-cache.db");
+        _db = new LiteDatabase(new ConnectionString
+        {
+            Filename = dbPath,
+            Connection = ConnectionType.Direct
+        });
+
+        _searchEntries = _db.GetCollection<SearchCacheDocument>("search_entries");
+        _searchEntries.EnsureIndex(x => x.ExpiresAtUtc);
+
+        _popularCollection = _db.GetCollection<PopularQueryDocument>("popular_queries");
+        _popularCollection.EnsureIndex(x => x.Count);
+
+        _blockedCollection = _db.GetCollection<BlockedVideoDocument>("blocked_videos");
+        _blockedCollection.EnsureIndex(x => x.ExpiresAtUtc);
+
+        var legacyDir = Path.Combine(appDataDir, "search-cache");
+        MigrateLegacyJsonCacheIfPresent(legacyDir);
+        PurgeExpiredEntriesSync();
         LoadPopularQueriesSync();
         LoadBlockedVideosSync();
     }
@@ -70,29 +116,37 @@ public sealed class PersistentSearchCache
             return CloneAsCached(cached);
         }
 
-        var filePath = GetCacheFilePath(key);
-        if (!File.Exists(filePath))
-        {
-            return null;
-        }
-
+        var docId = ComputeHashKey(key);
+        await _dbLock.WaitAsync(ct);
         try
         {
-            await using var stream = File.OpenRead(filePath);
-            var entry = await JsonSerializer.DeserializeAsync<DiskCacheEntry>(stream, JsonOptions, ct);
-            if (entry is null || entry.ExpiresAtUtc <= DateTime.UtcNow)
+            if (_disposed) return null;
+
+            var entry = _searchEntries.FindById(docId);
+            if (entry is null)
             {
-                TryDeleteFile(filePath);
                 return null;
             }
 
-            var remaining = entry.ExpiresAtUtc - DateTime.UtcNow;
+            var expiresAtUtc = NormalizeUtc(entry.ExpiresAtUtc);
+            var now = DateTime.UtcNow;
+            if (expiresAtUtc <= now)
+            {
+                _searchEntries.Delete(docId);
+                return null;
+            }
+
+            var remaining = expiresAtUtc - now;
             _memoryCache.Set(memKey, entry.Response, remaining);
             return CloneAsCached(entry.Response);
         }
-        catch (Exception ex) when (ex is IOException or JsonException)
+        catch (LiteException)
         {
             return null;
+        }
+        finally
+        {
+            _dbLock.Release();
         }
     }
 
@@ -108,26 +162,26 @@ public sealed class PersistentSearchCache
 
         _memoryCache.Set(memKey, response, _ttl);
 
-        var entry = new DiskCacheEntry
+        var doc = new SearchCacheDocument
         {
+            Id = ComputeHashKey(key),
             ExpiresAtUtc = DateTime.UtcNow.Add(_ttl),
             Response = response
         };
 
-        var filePath = GetCacheFilePath(key);
-        await _diskLock.WaitAsync(ct);
+        await _dbLock.WaitAsync(ct);
         try
         {
-            var json = JsonSerializer.Serialize(entry, JsonOptions);
-            await File.WriteAllTextAsync(filePath, json, ct);
+            if (_disposed) return;
+            _searchEntries.Upsert(doc);
         }
-        catch (IOException)
+        catch (LiteException)
         {
             // Non-fatal if disk write fails; L1 cache remains populated.
         }
         finally
         {
-            _diskLock.Release();
+            _dbLock.Release();
         }
     }
 
@@ -139,8 +193,8 @@ public sealed class PersistentSearchCache
             return;
         }
 
-        _popularQueries.AddOrUpdate(trimmed, 1, (_, count) => count + 1);
-        _ = PersistPopularQueriesAsync();
+        var updatedCount = _popularQueries.AddOrUpdate(trimmed, 1, (_, count) => count + 1);
+        _ = PersistPopularQueryAsync(trimmed, updatedCount);
     }
 
     public IReadOnlyList<TopSearchItem> GetPopularQueries(int limit = 10) =>
@@ -171,103 +225,30 @@ public sealed class PersistentSearchCache
             .ToList();
     }
 
-    private static string BuildCacheKey(string mode, string normalizedQuery, string? continuationToken)
-    {
-        var pagePart = string.IsNullOrWhiteSpace(continuationToken) ? "p0" : continuationToken.Trim();
-        return $"{mode}:{normalizedQuery}:{pagePart}";
-    }
-
-    private string GetCacheFilePath(string cacheKey)
-    {
-        var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(cacheKey));
-        var hashHex = Convert.ToHexString(hashBytes).ToLowerInvariant();
-        return Path.Combine(_cacheDirectory, $"{hashHex}.json");
-    }
-
-    private static YouTubeSearchResponse CloneAsCached(YouTubeSearchResponse source) => new()
-    {
-        Query = source.Query,
-        Mode = source.Mode,
-        FromLibrary = source.FromLibrary,
-        FromCache = true,
-        Provider = source.Provider,
-        ContinuationToken = source.ContinuationToken,
-        HiddenCount = source.HiddenCount,
-        Items = [.. source.Items]
-    };
-
-    private void LoadPopularQueriesSync()
-    {
-        if (!File.Exists(_popularFilePath))
-        {
-            return;
-        }
-
-        try
-        {
-            var json = File.ReadAllText(_popularFilePath);
-            var dict = JsonSerializer.Deserialize<Dictionary<string, int>>(json, JsonOptions);
-            if (dict is null)
-            {
-                return;
-            }
-
-            foreach (var (k, v) in dict)
-            {
-                _popularQueries[k] = v;
-            }
-        }
-        catch (Exception ex) when (ex is IOException or JsonException)
-        {
-            // Start with empty popular list if file is corrupt.
-        }
-    }
-
-    private async Task PersistPopularQueriesAsync()
-    {
-        if (!await _diskLock.WaitAsync(0))
-        {
-            return;
-        }
-
-        try
-        {
-            var snapshot = _popularQueries
-                .OrderByDescending(kvp => kvp.Value)
-                .Take(200)
-                .ToDictionary(kvp => kvp.Key, kvp => kvp.Value, StringComparer.OrdinalIgnoreCase);
-            var json = JsonSerializer.Serialize(snapshot, JsonOptions);
-            await File.WriteAllTextAsync(_popularFilePath, json);
-        }
-        catch (IOException)
-        {
-            // Best-effort persistence
-        }
-        finally
-        {
-            _diskLock.Release();
-        }
-    }
-
     public void MarkVideoBlocked(string videoId)
     {
         if (string.IsNullOrWhiteSpace(videoId)) return;
-        _blockedVideos[videoId.Trim()] = DateTime.UtcNow.AddDays(7);
-        _ = PersistBlockedVideosAsync();
+        var cleanId = videoId.Trim();
+        var expiresAtUtc = DateTime.UtcNow.AddDays(7);
+        _blockedVideos[cleanId] = expiresAtUtc;
+        _ = PersistBlockedVideoAsync(cleanId, expiresAtUtc);
     }
 
     public bool IsVideoBlocked(string videoId)
     {
         if (string.IsNullOrWhiteSpace(videoId)) return false;
-        if (!_blockedVideos.TryGetValue(videoId.Trim(), out var expiresAtUtc))
+        var cleanId = videoId.Trim();
+        if (!_blockedVideos.TryGetValue(cleanId, out var expiresAtUtc))
         {
             return false;
         }
+
         if (expiresAtUtc <= DateTime.UtcNow)
         {
-            _blockedVideos.TryRemove(videoId.Trim(), out _);
+            _blockedVideos.TryRemove(cleanId, out _);
             return false;
         }
+
         return true;
     }
 
@@ -287,59 +268,328 @@ public sealed class PersistentSearchCache
         return list;
     }
 
-    private void LoadBlockedVideosSync()
+    private static string BuildCacheKey(string mode, string normalizedQuery, string? continuationToken)
+    {
+        var pagePart = string.IsNullOrWhiteSpace(continuationToken) ? "p0" : continuationToken.Trim();
+        return $"{mode}:{normalizedQuery}:{pagePart}";
+    }
+
+    private static string ComputeHashKey(string cacheKey)
+    {
+        var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(cacheKey));
+        return Convert.ToHexString(hashBytes).ToLowerInvariant();
+    }
+
+    private static DateTime NormalizeUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime();
+
+    private static YouTubeSearchResponse CloneAsCached(YouTubeSearchResponse source) => new()
+    {
+        Query = source.Query,
+        Mode = source.Mode,
+        FromLibrary = source.FromLibrary,
+        FromCache = true,
+        Provider = source.Provider,
+        ContinuationToken = source.ContinuationToken,
+        HiddenCount = source.HiddenCount,
+        Items = [.. source.Items]
+    };
+
+    private void MigrateLegacyJsonCacheIfPresent(string legacyDir)
+    {
+        if (!Directory.Exists(legacyDir))
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+
+        try
+        {
+            foreach (var filePath in Directory.EnumerateFiles(legacyDir, "*.json"))
+            {
+                var fileName = Path.GetFileName(filePath);
+                if (string.Equals(fileName, "_popular.json", StringComparison.OrdinalIgnoreCase))
+                {
+                    ImportLegacyPopularFile(filePath);
+                    continue;
+                }
+
+                if (string.Equals(fileName, "_blocked.json", StringComparison.OrdinalIgnoreCase))
+                {
+                    ImportLegacyBlockedFile(filePath, now);
+                    continue;
+                }
+
+                ImportLegacySearchEntryFile(filePath, now);
+            }
+
+            ArchiveLegacyDirectory(legacyDir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or LiteException)
+        {
+            // Non-fatal: leave legacy directory intact if migration could not finish cleanly.
+        }
+    }
+
+    private void ImportLegacySearchEntryFile(string filePath, DateTime nowUtc)
     {
         try
         {
-            if (!File.Exists(_blockedFilePath)) return;
-            var json = File.ReadAllText(_blockedFilePath);
-            var parsed = JsonSerializer.Deserialize<Dictionary<string, DateTime>>(json, JsonOptions);
-            if (parsed is null) return;
-            var now = DateTime.UtcNow;
-            foreach (var kvp in parsed)
+            var id = Path.GetFileNameWithoutExtension(filePath);
+            if (string.IsNullOrWhiteSpace(id)) return;
+
+            var json = File.ReadAllText(filePath);
+            var entry = System.Text.Json.JsonSerializer.Deserialize<LegacyDiskCacheEntry>(json, LegacyJsonOptions);
+            if (entry is null) return;
+
+            var expiresAtUtc = NormalizeUtc(entry.ExpiresAtUtc);
+            if (expiresAtUtc <= nowUtc) return;
+
+            if (_searchEntries.FindById(id) is null)
             {
-                if (!string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value > now)
+                _searchEntries.Upsert(new SearchCacheDocument
                 {
-                    _blockedVideos[kvp.Key] = kvp.Value;
+                    Id = id,
+                    ExpiresAtUtc = expiresAtUtc,
+                    Response = entry.Response
+                });
+            }
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or LiteException)
+        {
+            // Skip corrupt legacy entry
+        }
+    }
+
+    private void ImportLegacyPopularFile(string popularFilePath)
+    {
+        try
+        {
+            var json = File.ReadAllText(popularFilePath);
+            var dict = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, int>>(json, LegacyJsonOptions);
+            if (dict is null) return;
+
+            foreach (var (query, count) in dict
+                .OrderByDescending(kvp => kvp.Value)
+                .Take(MaxPopularQueries))
+            {
+                var trimmed = query.Trim();
+                if (trimmed.Length < 2 || count <= 0) continue;
+
+                var id = trimmed.ToLowerInvariant();
+                var existing = _popularCollection.FindById(id);
+                if (existing is null || existing.Count < count)
+                {
+                    _popularCollection.Upsert(new PopularQueryDocument
+                    {
+                        Id = id,
+                        Query = trimmed,
+                        Count = count
+                    });
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or JsonException)
+        catch (Exception ex) when (ex is IOException or JsonException or LiteException)
         {
+            // Skip corrupt legacy popular file
         }
     }
 
-    private async Task PersistBlockedVideosAsync()
+    private void ImportLegacyBlockedFile(string blockedFilePath, DateTime nowUtc)
     {
-        if (!await _diskLock.WaitAsync(0)) return;
         try
         {
-            var now = DateTime.UtcNow;
-            var snapshot = _blockedVideos
-                .Where(kvp => kvp.Value > now)
-                .Take(1000)
-                .ToDictionary(kvp => kvp.Key, kvp => kvp.Value, StringComparer.Ordinal);
-            var json = JsonSerializer.Serialize(snapshot, JsonOptions);
-            await File.WriteAllTextAsync(_blockedFilePath, json);
+            var json = File.ReadAllText(blockedFilePath);
+            var parsed = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, DateTime>>(json, LegacyJsonOptions);
+            if (parsed is null) return;
+
+            foreach (var (videoId, expiresAt) in parsed.Take(MaxBlockedVideos))
+            {
+                var cleanId = videoId.Trim();
+                var expiresAtUtc = NormalizeUtc(expiresAt);
+                if (string.IsNullOrWhiteSpace(cleanId) || expiresAtUtc <= nowUtc) continue;
+
+                _blockedCollection.Upsert(new BlockedVideoDocument
+                {
+                    Id = cleanId,
+                    ExpiresAtUtc = expiresAtUtc
+                });
+            }
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or JsonException or LiteException)
         {
-        }
-        finally
-        {
-            _diskLock.Release();
+            // Skip corrupt legacy blocked file
         }
     }
 
-    private static void TryDeleteFile(string path)
+    private static void ArchiveLegacyDirectory(string legacyDir)
     {
+        var parent = Path.GetDirectoryName(legacyDir);
+        if (parent is null) return;
+
+        var archivedDir = Path.Combine(parent, "search-cache.migrated");
+        if (Directory.Exists(archivedDir))
+        {
+            archivedDir = Path.Combine(parent, $"search-cache.migrated-{DateTime.UtcNow:yyyyMMddHHmmss}");
+        }
+
+        Directory.Move(legacyDir, archivedDir);
+    }
+
+    private void PurgeExpiredEntriesSync()
+    {
+        var nowUtc = DateTime.UtcNow;
         try
         {
-            File.Delete(path);
+            _searchEntries.DeleteMany(x => x.ExpiresAtUtc <= nowUtc);
+            _blockedCollection.DeleteMany(x => x.ExpiresAtUtc <= nowUtc);
         }
-        catch (IOException)
+        catch (LiteException)
         {
             // Ignore cleanup errors
         }
+    }
+
+    private void LoadPopularQueriesSync()
+    {
+        try
+        {
+            foreach (var doc in _popularCollection.FindAll())
+            {
+                if (!string.IsNullOrWhiteSpace(doc.Query))
+                {
+                    _popularQueries[doc.Query] = doc.Count;
+                }
+            }
+        }
+        catch (LiteException)
+        {
+            // Start with empty popular list if DB read fails
+        }
+    }
+
+    private void LoadBlockedVideosSync()
+    {
+        var now = DateTime.UtcNow;
+        try
+        {
+            foreach (var doc in _blockedCollection.FindAll())
+            {
+                var expiresAtUtc = NormalizeUtc(doc.ExpiresAtUtc);
+                if (!string.IsNullOrWhiteSpace(doc.Id) && expiresAtUtc > now)
+                {
+                    _blockedVideos[doc.Id] = expiresAtUtc;
+                }
+            }
+        }
+        catch (LiteException)
+        {
+            // Start with empty blocked list if DB read fails
+        }
+    }
+
+    private async Task PersistPopularQueryAsync(string query, int count)
+    {
+        if (_disposed || !await _dbLock.WaitAsync(0))
+        {
+            return;
+        }
+
+        try
+        {
+            if (_disposed) return;
+
+            _popularCollection.Upsert(new PopularQueryDocument
+            {
+                Id = query.ToLowerInvariant(),
+                Query = query,
+                Count = count
+            });
+
+            if (_popularCollection.Count() > MaxPopularQueries)
+            {
+                var toKeep = _popularCollection
+                    .Query()
+                    .OrderByDescending(x => x.Count)
+                    .Limit(MaxPopularQueries)
+                    .ToList()
+                    .Select(x => x.Id)
+                    .ToHashSet(StringComparer.Ordinal);
+
+                foreach (var doc in _popularCollection.FindAll().ToList())
+                {
+                    if (!toKeep.Contains(doc.Id))
+                    {
+                        _popularCollection.Delete(doc.Id);
+                    }
+                }
+            }
+        }
+        catch (LiteException)
+        {
+            // Best-effort persistence
+        }
+        finally
+        {
+            _dbLock.Release();
+        }
+    }
+
+    private async Task PersistBlockedVideoAsync(string videoId, DateTime expiresAtUtc)
+    {
+        if (_disposed || !await _dbLock.WaitAsync(0))
+        {
+            return;
+        }
+
+        try
+        {
+            if (_disposed) return;
+
+            _blockedCollection.Upsert(new BlockedVideoDocument
+            {
+                Id = videoId,
+                ExpiresAtUtc = expiresAtUtc
+            });
+
+            var nowUtc = DateTime.UtcNow;
+            _blockedCollection.DeleteMany(x => x.ExpiresAtUtc <= nowUtc);
+
+            if (_blockedCollection.Count() > MaxBlockedVideos)
+            {
+                var toKeep = _blockedCollection
+                    .Query()
+                    .OrderByDescending(x => x.ExpiresAtUtc)
+                    .Limit(MaxBlockedVideos)
+                    .ToList()
+                    .Select(x => x.Id)
+                    .ToHashSet(StringComparer.Ordinal);
+
+                foreach (var doc in _blockedCollection.FindAll().ToList())
+                {
+                    if (!toKeep.Contains(doc.Id))
+                    {
+                        _blockedCollection.Delete(doc.Id);
+                    }
+                }
+            }
+        }
+        catch (LiteException)
+        {
+            // Best-effort persistence
+        }
+        finally
+        {
+            _dbLock.Release();
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _dbLock.Dispose();
+        _db.Dispose();
     }
 }
