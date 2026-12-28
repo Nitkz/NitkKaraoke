@@ -4,8 +4,9 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject HttpClient Http
+@inject LanguageService Lang
 
-<PageTitle>Room @RoomCode | Nitk Karaoke Screen</PageTitle>
+<PageTitle>@Lang.T("Screen.PageTitle", RoomCode.ToUpperInvariant())</PageTitle>
 
 <style>
     .nk-tabular {
@@ -161,12 +162,12 @@
 <div class="nk-screen-ticker d-flex align-center justify-space-between flex-wrap gap-3">
     <div class="d-flex align-center gap-3 flex-wrap">
         <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Variant="Variant.Outlined" Class="nk-tabular">
-            ROOM @RoomCode.ToUpperInvariant()
+            @Lang.T("Screen.RoomLabel", RoomCode.ToUpperInvariant())
         </MudChip>
         @if (_room?.CurrentSong is not null)
         {
             <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled">
-                @(_room.PlaybackState == PlaybackState.Paused ? "PAUSED" : "LIVE")
+                @(_room.PlaybackState == PlaybackState.Paused ? Lang.T("Screen.StatusPaused") : Lang.T("Screen.StatusLive"))
             </MudChip>
             <div style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
                 <MudText Typo="Typo.subtitle2" Style="color:#F8FAFC;display:inline;">@_room.CurrentSong.Title</MudText>
@@ -175,7 +176,7 @@
         }
         else
         {
-            <MudText Typo="Typo.body2" Style="color:#94A3B8;">Stage Ready • Waiting for songs</MudText>
+            <MudText Typo="Typo.body2" Style="color:#94A3B8;">@Lang.T("Screen.StageReady")</MudText>
         }
     </div>
 
@@ -187,14 +188,14 @@
                        Size="Size.Small"
                        StartIcon="@Icons.Material.Filled.Replay"
                        OnClick="StartFromBeginningAsync">
-                Start from beginning
+                @Lang.T("Screen.StartFromBeginning")
             </MudButton>
         }
 
         @if (_room?.Queue is { Count: > 0 })
         {
             <div class="d-none d-md-flex align-center gap-1" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                <MudText Typo="Typo.caption" Style="color:#22D3EE;font-weight:600;">NEXT:</MudText>
+                <MudText Typo="Typo.caption" Style="color:#22D3EE;font-weight:600;">@Lang.T("Screen.NextLabel")</MudText>
                 <MudText Typo="Typo.caption" Style="color:#94A3B8;">@_room.Queue[0].Title</MudText>
             </div>
         }
@@ -222,9 +223,9 @@
                 {
                     <div class="d-flex flex-column align-center justify-center" style="height:100%;padding:2rem;text-align:center;background:#0B0E17;">
                         <MudIcon Icon="@Icons.Material.Filled.MusicNote" Size="Size.Large" Color="Color.Secondary" />
-                        <MudText Typo="Typo.h5" Class="mt-2 karaoke-title" Style="color:#F8FAFC;">Waiting for songs</MudText>
+                        <MudText Typo="Typo.h5" Class="mt-2 karaoke-title" Style="color:#F8FAFC;">@Lang.T("Screen.WaitingTitle")</MudText>
                         <MudText Typo="Typo.body2" Style="color:#94A3B8;">
-                            Scan the QR code to queue a YouTube karaoke video from your phone.
+                            @Lang.T("Screen.WaitingSubtitle")
                         </MudText>
                     </div>
                 }
@@ -238,11 +239,11 @@
                 {
                     <div class="nk-overlay-backdrop" @onclick="ResumeAutoplayGateAsync" style="cursor:pointer;">
                         <MudText Typo="Typo.subtitle1" Style="color:#94A3B8;margin-bottom:14px;">
-                            Browser paused autoplay for audio
+                            @Lang.T("Screen.AutoplayBlocked")
                         </MudText>
                         <button type="button" class="nk-tap-start-btn" @onclick:stopPropagation="true" @onclick="ResumeAutoplayGateAsync">
                             <MudIcon Icon="@Icons.Material.Filled.PlayArrow" />
-                            Tap to Start
+                            @Lang.T("Screen.TapToStart")
                         </button>
                     </div>
                 }
@@ -254,7 +255,7 @@
                         <div class="nk-error-card">
                             <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" Size="Size.Large" />
                             <MudText Typo="Typo.h6" Class="mt-2 karaoke-title" Style="color:#F8FAFC;">
-                                Video Unavailable (Error @_videoErrorCode)
+                                @Lang.T("Screen.VideoUnavailable", _videoErrorCode)
                             </MudText>
                             <MudText Typo="Typo.body2" Class="mt-1" Style="color:#94A3B8;">
                                 @_videoErrorMessage
@@ -262,11 +263,11 @@
                             <MudText Typo="Typo.caption" Class="mt-2 d-block" Style="color:#FBBF24;">
                                 @if (!_errorAutoSkipCancelled)
                                 {
-                                    <span>Auto-skipping to next song in @_errorAutoSkipSeconds s...</span>
+                                    <span>@Lang.T("Screen.AutoSkipping", _errorAutoSkipSeconds)</span>
                                 }
                                 else
                                 {
-                                    <span>Auto-skip cancelled.</span>
+                                    <span>@Lang.T("Screen.AutoSkipCancelled")</span>
                                 }
                             </MudText>
                             <div class="d-flex justify-center gap-2 mt-4 flex-wrap">
@@ -277,14 +278,14 @@
                                            Href="@($"https://www.youtube.com/watch?v={_room.CurrentSong.YouTubeVideoId}")"
                                            Target="_blank"
                                            rel="noopener noreferrer">
-                                    Open in YouTube
+                                    @Lang.T("Screen.OpenInYouTube")
                                 </MudButton>
                                 <MudButton Variant="Variant.Filled"
                                            Color="Color.Primary"
                                            Size="Size.Small"
                                            StartIcon="@Icons.Material.Filled.SkipNext"
                                            OnClick="SkipSongAsync">
-                                    Skip Now
+                                    @Lang.T("Screen.SkipNow")
                                 </MudButton>
                                 @if (!_errorAutoSkipCancelled)
                                 {
@@ -292,7 +293,7 @@
                                                Color="Color.Inherit"
                                                Size="Size.Small"
                                                OnClick="CancelErrorAutoSkip">
-                                        Cancel
+                                        @Lang.T("Common.Cancel")
                                     </MudButton>
                                 }
                             </div>
@@ -304,7 +305,7 @@
                 @if (_showUpNextBanner && _room?.Queue is { Count: > 0 } && _videoErrorCode is null)
                 {
                     <div style="position:absolute;bottom:16px;left:16px;right:16px;background:rgba(15,19,34,0.94);border:1px solid #22D3EE;border-radius:10px;padding:10px 14px;z-index:20;">
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">UP NEXT</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Lang.T("Screen.UpNext")</MudText>
                         <MudText Typo="Typo.subtitle1" Style="color:#F8FAFC;">@_room.Queue[0].Title <span style="opacity:0.7;">• @_room.Queue[0].RequestedBy</span></MudText>
                     </div>
                 }
@@ -359,7 +360,7 @@
                                        StartIcon="@Icons.Material.Filled.Pause"
                                        Disabled="@(_room?.CurrentSong is null)"
                                        OnClick="() => SetPlaybackAsync(PlaybackState.Paused)">
-                                Pause
+                                @Lang.T("Screen.Pause")
                             </MudButton>
                         }
                         else
@@ -370,7 +371,7 @@
                                        StartIcon="@Icons.Material.Filled.PlayArrow"
                                        Disabled="@(_room?.CurrentSong is null)"
                                        OnClick="() => SetPlaybackAsync(PlaybackState.Playing)">
-                                Play
+                                @Lang.T("Screen.Play")
                             </MudButton>
                         }
 
@@ -387,7 +388,7 @@
                                    title="Restart from 0:00 (R)"
                                    Disabled="@(_room?.CurrentSong is null)"
                                    OnClick="RestartSongAsync">
-                            Restart
+                            @Lang.T("Screen.Restart")
                         </MudButton>
 
                         <MudButton Variant="Variant.Outlined"
@@ -397,7 +398,7 @@
                                    title="Smooth Fade-Out Stop (S)"
                                    Disabled="@(_room?.CurrentSong is null || _isFadingOut)"
                                    OnClick="FadeOutStopAsync">
-                            @(_isFadingOut ? "Fading..." : "Fade Stop")
+                            @(_isFadingOut ? Lang.T("Screen.Fading") : Lang.T("Screen.FadeStop"))
                         </MudButton>
 
                         <MudButton Variant="Variant.Filled"
@@ -407,7 +408,7 @@
                                    title="Next Song (N)"
                                    Disabled="@(_room?.CurrentSong is null)"
                                    OnClick="SkipSongAsync">
-                            Next
+                            @Lang.T("Screen.Next")
                         </MudButton>
                     </div>
 
@@ -458,7 +459,7 @@
                                    StartIcon="@Icons.Material.Filled.FastForward"
                                    title="Automatically skip 8s intro and 8s outro"
                                    OnClick="ToggleAutoSkipIntroOutroAsync">
-                            Intro/Outro
+                            @Lang.T("Screen.IntroOutro")
                         </MudButton>
 
                         <MudIconButton Icon="@Icons.Material.Filled.Search"
@@ -477,7 +478,7 @@
                 </div>
 
                 <MudText Typo="Typo.caption" Style="color:#94A3B8;display:block;margin-top:8px;">
-                    Shortcuts: Space (Play/Pause) • R (Restart) • S (Fade Stop) • N (Next) • [ / ] (Tempo) • F (Fullscreen)
+                    @Lang.T("Screen.Shortcuts")
                 </MudText>
             </div>
         </div>
@@ -487,7 +488,7 @@
     {
         <MudItem xs="12" lg="4">
             <MudPaper Elevation="0" Class="pa-4 mb-3 text-center nk-side-card">
-                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">ROOM CODE</MudText>
+                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">@Lang.T("Screen.RoomCode")</MudText>
                 <MudText Typo="Typo.h4" Class="karaoke-title nk-tabular" Color="Color.Primary">@RoomCode.ToUpperInvariant()</MudText>
                 @if (!string.IsNullOrEmpty(_qrDataUri))
                 {
@@ -496,7 +497,7 @@
                     </div>
                 }
                 <MudText Typo="Typo.caption" Class="d-block" Style="color:#94A3B8;">
-                    Scan QR with phone • @(_room?.ConnectedRemotesCount ?? 0) remote(s) connected
+                    @Lang.T("Screen.ScanQrRemotes", _room?.ConnectedRemotesCount ?? 0)
                 </MudText>
             </MudPaper>
 
@@ -508,12 +509,12 @@
                          Rounded="true"
                          Color="Color.Transparent"
                          SliderColor="Color.Secondary">
-                    <MudTabPanel Text="Search" Icon="@Icons.Material.Filled.Search">
+                    <MudTabPanel Text="@Lang.T("Common.Search")" Icon="@Icons.Material.Filled.Search">
                         <div class="pt-3">
                             <SongSearchPanel RoomCode="@RoomCode" RequestedBy="Host" />
                         </div>
                     </MudTabPanel>
-                    <MudTabPanel Text="@($"Up Next ({_room?.Queue.Count ?? 0})")" Icon="@Icons.Material.Filled.QueueMusic">
+                    <MudTabPanel Text="@Lang.T("Screen.UpNextCount", _room?.Queue.Count ?? 0)" Icon="@Icons.Material.Filled.QueueMusic">
                         <div class="pt-2">
                             @if (_room?.Queue is { Count: > 0 })
                             {
@@ -524,7 +525,7 @@
                                             <div class="d-flex justify-space-between align-center" style="width:100%;">
                                                 <div style="overflow:hidden;text-overflow:ellipsis;">
                                                     <MudText Typo="Typo.body2" Style="color:#F8FAFC;">@song.Title</MudText>
-                                                    <MudText Typo="Typo.caption" Style="color:#94A3B8;">by @song.RequestedBy</MudText>
+                                                    <MudText Typo="Typo.caption" Style="color:#94A3B8;">@Lang.T("Screen.RequestedBy", song.RequestedBy)</MudText>
                                                 </div>
                                                 <MudIconButton Icon="@Icons.Material.Filled.Delete"
                                                                Size="Size.Small"
@@ -537,7 +538,7 @@
                             }
                             else
                             {
-                                <MudText Typo="Typo.body2" Style="color:#94A3B8;">Queue is empty. Switch to Search to add songs!</MudText>
+                                <MudText Typo="Typo.body2" Style="color:#94A3B8;">@Lang.T("Screen.QueueEmptySearch")</MudText>
                             }
                         </div>
                     </MudTabPanel>
@@ -608,6 +609,7 @@
         KaraokeClient.OnRoomUpdated += HandleRoomUpdated;
         KaraokeClient.OnPlaybackCommand += HandlePlaybackCommand;
         KaraokeClient.OnVolumeCommand += HandleVolumeCommand;
+        Lang.OnLanguageChanged += HandleLanguageChanged;
 
         if (KaraokeClient.CurrentRoom?.RoomCode.Equals(RoomCode, StringComparison.OrdinalIgnoreCase) == true)
         {
@@ -1070,6 +1072,7 @@
         KaraokeClient.OnRoomUpdated -= HandleRoomUpdated;
         KaraokeClient.OnPlaybackCommand -= HandlePlaybackCommand;
         KaraokeClient.OnVolumeCommand -= HandleVolumeCommand;
+        Lang.OnLanguageChanged -= HandleLanguageChanged;
         _dotNetRef?.Dispose();
         try
         {
@@ -1080,6 +1083,8 @@
             // Ignore during page unload
         }
     }
+
+    private void HandleLanguageChanged() => _ = InvokeAsync(StateHasChanged);
 
     private sealed class PlaybackInfo
     {

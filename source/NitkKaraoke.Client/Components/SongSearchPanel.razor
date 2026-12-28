@@ -3,12 +3,13 @@
 @inject HttpClient Http
 @inject KaraokeClientService KaraokeClient
 @inject ISnackbar Snackbar
+@inject LanguageService Lang
 
 <div class="nk-search-panel">
     <div class="d-flex gap-2 align-center mb-2">
         <MudTextField Value="_query"
                       ValueChanged="(string val) => OnQueryChangedAsync(val)"
-                      Placeholder="Search song, artist, or paste YouTube URL..."
+                      Placeholder="@Lang.T("Search.Placeholder")"
                       Variant="Variant.Outlined"
                       Margin="Margin.Dense"
                       Immediate="true"
@@ -23,18 +24,18 @@
                    Disabled="_searching"
                    OnClick="() => ExecuteSearchAsync(false, null)"
                    Style="min-height: 40px;">
-            Go
+            @Lang.T("Search.Go")
         </MudButton>
     </div>
 
     <div class="d-flex align-center justify-space-between gap-2 flex-wrap mb-2">
         <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary">
             <MudButton Variant="@(_mode == "karaoke" ? Variant.Filled : Variant.Outlined)"
-                       OnClick="@(() => SetModeAsync("karaoke"))">Karaoke</MudButton>
+                       OnClick="@(() => SetModeAsync("karaoke"))">@Lang.T("Search.ModeKaraoke")</MudButton>
             <MudButton Variant="@(_mode == "all" ? Variant.Filled : Variant.Outlined)"
-                       OnClick="@(() => SetModeAsync("all"))">All</MudButton>
+                       OnClick="@(() => SetModeAsync("all"))">@Lang.T("Search.ModeAll")</MudButton>
             <MudButton Variant="@(_mode == "listen" ? Variant.Filled : Variant.Outlined)"
-                       OnClick="@(() => SetModeAsync("listen"))">Listen</MudButton>
+                       OnClick="@(() => SetModeAsync("listen"))">@Lang.T("Search.ModeListen")</MudButton>
         </MudButtonGroup>
 
         @if (_searchResponse is not null)
@@ -43,10 +44,10 @@
                      Size="Size.Small"
                      Color="@(_searchResponse.FromLibrary ? Color.Success : Color.Secondary)"
                      Variant="Variant.Text">
-                @(_searchResponse.FromLibrary ? "Local Library" : _searchResponse.Provider)
+                @(_searchResponse.FromLibrary ? Lang.T("Search.LocalLibrary") : _searchResponse.Provider)
                 @if (_searchResponse.HiddenCount > 0)
                 {
-                    <span> • @_searchResponse.HiddenCount blocked</span>
+                    <span> • @Lang.T("Search.BlockedCount", _searchResponse.HiddenCount)</span>
                 }
             </MudChip>
         }
@@ -71,14 +72,14 @@
         <MudPaper Elevation="0" Class="pa-2 mb-2 d-flex align-center justify-space-between gap-2"
                   Style="background: rgba(34,211,238,0.08); border: 1px solid rgba(34,211,238,0.35); border-radius: 10px;">
             <div style="min-width: 0; flex: 1;">
-                <MudText Typo="Typo.caption" Style="color: #22D3EE; font-weight: 700;">YOUTUBE LINK DETECTED</MudText>
+                <MudText Typo="Typo.caption" Style="color: #22D3EE; font-weight: 700;">@Lang.T("Search.YouTubeLinkDetected")</MudText>
                 <MudText Typo="Typo.body2" Style="color: #F8FAFC;" Class="nk-tabular">@_directVideoId</MudText>
             </div>
             <div class="d-flex gap-1">
                 <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
-                           OnClick="() => EnqueueDirectAsync(false)">+ Queue</MudButton>
+                           OnClick="() => EnqueueDirectAsync(false)">@Lang.T("Search.AddQueueShort")</MudButton>
                 <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary"
-                           OnClick="() => EnqueueDirectAsync(true)">Next</MudButton>
+                           OnClick="() => EnqueueDirectAsync(true)">@Lang.T("Common.Next")</MudButton>
             </div>
         </MudPaper>
     }
@@ -129,14 +130,14 @@
                 <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" FullWidth="true"
                            StartIcon="@Icons.Material.Filled.TravelExplore"
                            OnClick="() => ExecuteSearchAsync(true, null)">
-                    Search more on YouTube
+                    @Lang.T("Search.SearchMoreYouTube")
                 </MudButton>
             }
             @if (!string.IsNullOrWhiteSpace(_searchResponse?.ContinuationToken))
             {
                 <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" FullWidth="true"
                            OnClick="() => ExecuteSearchAsync(true, _searchResponse!.ContinuationToken)">
-                    Load more
+                    @Lang.T("Search.LoadMore")
                 </MudButton>
             }
         </div>
@@ -144,12 +145,12 @@
     else if (!string.IsNullOrWhiteSpace(_query))
     {
         <MudText Typo="Typo.body2" Style="color:#94A3B8;" Class="py-2">
-            No matches found. Try "Search more on YouTube" or paste a YouTube URL.
+            @Lang.T("Search.NoMatches")
         </MudText>
         <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" FullWidth="true"
                    StartIcon="@Icons.Material.Filled.TravelExplore"
                    OnClick="() => ExecuteSearchAsync(true, null)">
-            Search on YouTube
+            @Lang.T("Search.SearchOnYouTube")
         </MudButton>
     }
 </div>
@@ -170,8 +171,11 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Lang.OnLanguageChanged += HandleLanguageChanged;
         await ExecuteSearchAsync(false, null);
     }
+
+    private void HandleLanguageChanged() => _ = InvokeAsync(StateHasChanged);
 
     private async Task OnQueryChangedAsync(string val)
     {
@@ -256,7 +260,7 @@
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Search failed: {ex.Message}", Severity.Error);
+            Snackbar.Add(Lang.T("Search.Failed", ex.Message), Severity.Error);
         }
         finally
         {
@@ -278,12 +282,12 @@
 
         if (res.Success)
         {
-            Snackbar.Add(playNext ? $"Playing next: {item.Title}" : $"Queued: {item.Title}", Severity.Success);
+            Snackbar.Add(playNext ? Lang.T("Search.PlayingNext", item.Title) : Lang.T("Search.Queued", item.Title), Severity.Success);
             await OnSongAdded.InvokeAsync();
         }
         else
         {
-            Snackbar.Add(res.Error ?? "Failed to queue song.", Severity.Error);
+            Snackbar.Add(res.Error ?? Lang.T("Search.QueueFailed"), Severity.Error);
         }
     }
 
@@ -301,14 +305,14 @@
 
         if (res.Success)
         {
-            Snackbar.Add(playNext ? "Added to Play Next!" : "Added to queue!", Severity.Success);
+            Snackbar.Add(playNext ? Lang.T("Search.AddedPlayNext") : Lang.T("Search.AddedQueue"), Severity.Success);
             _query = string.Empty;
             _directVideoId = null;
             await OnSongAdded.InvokeAsync();
         }
         else
         {
-            Snackbar.Add(res.Error ?? "Failed to queue song.", Severity.Error);
+            Snackbar.Add(res.Error ?? Lang.T("Search.QueueFailed"), Severity.Error);
         }
     }
 
@@ -323,6 +327,7 @@
 
     public void Dispose()
     {
+        Lang.OnLanguageChanged -= HandleLanguageChanged;
         _suggestCts?.Cancel();
         _suggestCts?.Dispose();
     }
