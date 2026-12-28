@@ -4,12 +4,12 @@ Welcome to the documentation for **NitkKaraoke** (`source/NitkKaraoke.slnx`).
 
 ## Folder Structure
 
-### 1. Task Plans & Multi-Agent Roadmap (`docs/plans/`)
-- [IMPLEMENTATION_PLAN.md](./plans/IMPLEMENTATION_PLAN.md) — Master roadmap, wave overview, and multi-agent coordination rules
-- [WAVE1_CORE_UX.md](./plans/WAVE1_CORE_UX.md) — `2A`–`2D`: Player controls, curated playlists, Home wizard, PWA & Wake Lock / Rest mode
-- [WAVE2_QUEUE_SEARCH_TV.md](./plans/WAVE2_QUEUE_SEARCH_TV.md) — `3A`–`3D`: Queue/Undo/Host PIN, Room Library, Library-First Search, `/tv` 6-digit pairing
-- [WAVE3_PARTY_SOCIAL.md](./plans/WAVE3_PARTY_SOCIAL.md) — `4A`–`4D`: Live side-rail stickers, DJ Soundboard SFX, Festive Countdown, Thai/English i18n
-- [WAVE4_PRODUCTION.md](./plans/WAVE4_PRODUCTION.md) — `5A`–`5C`: Optional Google Sign-In/DB/Feedback/`/privacy`, `xUnit` + load tests, Docker/Caddy/Redis
+### 1. Task Plans & Archived Roadmap (`docs/plans/`)
+- [IMPLEMENTATION_PLAN.md](./plans/IMPLEMENTATION_PLAN.md) — Master roadmap status (Phases 1–4 completed & archived)
+- [WAVE1_CORE_UX.md](./plans/archive/WAVE1_CORE_UX.md) — `2A`–`2D`: Player controls, curated playlists, Home wizard, PWA & Wake Lock / Rest mode
+- [WAVE2_QUEUE_SEARCH_TV.md](./plans/archive/WAVE2_QUEUE_SEARCH_TV.md) — `3A`–`3D`: Queue/Undo/Host PIN, Room Library, Library-First Search, `/tv` 6-digit pairing
+- [WAVE3_PARTY_SOCIAL.md](./plans/archive/WAVE3_PARTY_SOCIAL.md) — `4A`–`4D`: Live side-rail stickers, DJ Soundboard SFX, Festive Countdown, Thai/English i18n
+- [WAVE4_PRODUCTION.md](./plans/archive/WAVE4_PRODUCTION.md) — `5A`–`5C`: Optional Google Sign-In/DB/Feedback/`/privacy`, `xUnit` + load tests, Docker/Caddy/Redis
 
 ### 2. User & Host Manual (`docs/manual/`)
 - [USER_MANUAL.md](./manual/USER_MANUAL.md) — Complete user & host guide with wireframes, shortcuts, permissions, and troubleshooting
