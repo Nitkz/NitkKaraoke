@@ -28,8 +28,8 @@ Open a karaoke screen on your TV or PC, scan the QR code or enter a 6-digit TV p
   - Home Vibe & Taste Profile wizard ranking 7 curated playlists (42 tracks in `wwwroot/data/playlists.json`)
 - **Production, Persistence & Testing:**
   - Thread-safe `InMemoryRoomManager` with per-room locking, 100-song queue cap, and 6-hour `RoomCleanupService`
-  - Optional SQLite persistence, Google Sign-In, feedback endpoint (`/api/feedback`), and `/privacy` page
-  - Fixed-window rate limiting (`/api/*`), Brotli/Gzip response compression, `OutputCache`, `/health`, Docker/Caddy deployment, and `xUnit` + SignalR load tests
+  - LiteDB persistence (`App_Data/feedback.db` & `App_Data/search-cache.db`), optional Google Sign-In, feedback endpoint (`/api/feedback`), and `/privacy` page
+  - Fixed-window rate limiting (`/api/*`), Brotli/Gzip response compression, `OutputCache`, `/health`, `.NET` SDK container deployment, and `xUnit` + SignalR load tests
 
 ---
 
@@ -55,7 +55,7 @@ Open a karaoke screen on your TV or PC, scan the QR code or enter a 6-digit TV p
     ├── plans/                        # Master plan index + archive/ (completed Waves 1–4)
     ├── manual/                       # User & Host Manual + feature wireframes
     ├── design/                       # Midnight Neon Stage design system & mockups
-    └── guides/                       # Google & YouTube API setup guide
+    └── guides/                       # Google/YouTube API & Docker deployment guides
 ```
 
 ---
@@ -87,3 +87,4 @@ dotnet test source/NitkKaraoke.slnx
 - **[Design System ("Midnight Neon Stage")](docs/design/DESIGN_SYSTEM.md)**
 - **[Implementation Plan (Completed & Archived)](docs/plans/IMPLEMENTATION_PLAN.md)**
 - **[Google & YouTube API Setup](docs/guides/GOOGLE_YOUTUBE_SETUP.md)**
+- **[Docker Deployment Guide](docs/guides/DOCKER_DEPLOYMENT.md)**

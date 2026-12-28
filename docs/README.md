@@ -21,3 +21,4 @@ Welcome to the documentation for **NitkKaraoke** (`source/NitkKaraoke.slnx`).
 
 ### 4. Setup & Operations Guides (`docs/guides/`)
 - [GOOGLE_YOUTUBE_SETUP.md](./guides/GOOGLE_YOUTUBE_SETUP.md) — YouTube Data API v3 multi-key rotation, 2-tier search caching, fallback search, and optional Google Sign-In setup
+- [DOCKER_DEPLOYMENT.md](./guides/DOCKER_DEPLOYMENT.md) — Build and push ready-to-run Linux container images via `.NET` SDK (`dotnet publish /t:PublishContainer`) and deploy on Ubuntu
