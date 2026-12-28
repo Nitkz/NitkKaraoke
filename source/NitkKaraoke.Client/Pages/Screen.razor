@@ -23,18 +23,66 @@
     }
 
     .nk-player-shell {
-        background: #141928;
+        background: #0B0E17;
         border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 14px;
-        padding: 12px;
+        overflow: hidden;
     }
 
     .nk-transport-dock {
         background: #0F1322;
         border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        padding: 12px 14px;
+        border-radius: 14px;
+        padding: 12px 18px;
         margin-top: 12px;
+    }
+
+    .nk-play-circle {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #FF3B6B;
+        color: #FFFFFF;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 0 18px rgba(255, 59, 107, 0.5);
+        transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .nk-play-circle:hover:not(:disabled) {
+        transform: scale(1.06);
+    }
+
+    .nk-play-circle:disabled {
+        opacity: 0.45;
+        cursor: default;
+        box-shadow: none;
+    }
+
+    .nk-round-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+        color: #F8FAFC;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.12s ease;
+    }
+
+    .nk-round-btn:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    .nk-round-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
     }
 
     .nk-side-card {
@@ -215,7 +263,7 @@
 </div>
 
 <MudGrid Spacing="3">
-    <MudItem xs="12" lg="@(_showSidebar ? 8 : 12)">
+    <MudItem xs="12" lg="@(_showSidebar ? 9 : 12)">
         <div class="nk-player-shell">
             <!-- Unobstructed 16:9 YouTube Player Container -->
             <div id="screen-player-container" class="yt-player-frame" style="position:relative;">
@@ -321,220 +369,67 @@
                     </div>
                 }
             </div>
-
-            <!-- Bottom Transport Dock -->
-            <div class="nk-transport-dock">
-                <!-- Interactive Seekbar Row -->
-                <div class="d-flex align-center gap-3 mb-3">
-                    <span class="nk-tabular" style="min-width:46px;font-size:0.85rem;color:#F8FAFC;">
-                        @FormatTime(_currentTime)
-                    </span>
-                    <input type="range"
-                           class="nk-seek-slider"
-                           min="0"
-                           max="@Math.Max(1, Math.Round(_duration))"
-                           step="1"
-                           value="@Math.Round(_isSeeking ? _seekPreviewTime : _currentTime)"
-                           disabled="@(_room?.CurrentSong is null || _duration <= 0)"
-                           @oninput="OnSeekInput"
-                           @onchange="OnSeekCommit" />
-                    <span class="nk-tabular" style="min-width:52px;text-align:right;font-size:0.85rem;color:#94A3B8;">
-                        -@FormatTime(Math.Max(0, _duration - _currentTime))
-                    </span>
-                </div>
-
-                <!-- Transport Controls & Utilities Row -->
-                <div class="d-flex align-center justify-space-between flex-wrap gap-2">
-                    <div class="d-flex align-center gap-1 flex-wrap">
-                        <MudIconButton Icon="@Icons.Material.Filled.Replay10"
-                                       Color="Color.Inherit"
-                                       title="Back 10s"
-                                       Disabled="@(_room?.CurrentSong is null)"
-                                       OnClick="() => SeekRelativeAsync(-10)" />
-
-                        @if (_room?.PlaybackState == PlaybackState.Playing)
-                        {
-                            <MudButton Variant="Variant.Filled"
-                                       Color="Color.Warning"
-                                       Size="Size.Small"
-                                       StartIcon="@Icons.Material.Filled.Pause"
-                                       Disabled="@(_room?.CurrentSong is null)"
-                                       OnClick="() => SetPlaybackAsync(PlaybackState.Paused)">
-                                @Lang.T("Screen.Pause")
-                            </MudButton>
-                        }
-                        else
-                        {
-                            <MudButton Variant="Variant.Filled"
-                                       Color="Color.Secondary"
-                                       Size="Size.Small"
-                                       StartIcon="@Icons.Material.Filled.PlayArrow"
-                                       Disabled="@(_room?.CurrentSong is null)"
-                                       OnClick="() => SetPlaybackAsync(PlaybackState.Playing)">
-                                @Lang.T("Screen.Play")
-                            </MudButton>
-                        }
-
-                        <MudIconButton Icon="@Icons.Material.Filled.Forward10"
-                                       Color="Color.Inherit"
-                                       title="Forward 10s"
-                                       Disabled="@(_room?.CurrentSong is null)"
-                                       OnClick="() => SeekRelativeAsync(10)" />
-
-                        <MudButton Variant="Variant.Outlined"
-                                   Color="Color.Inherit"
-                                   Size="Size.Small"
-                                   StartIcon="@Icons.Material.Filled.Replay"
-                                   title="Restart from 0:00 (R)"
-                                   Disabled="@(_room?.CurrentSong is null)"
-                                   OnClick="RestartSongAsync">
-                            @Lang.T("Screen.Restart")
-                        </MudButton>
-
-                        <MudButton Variant="Variant.Outlined"
-                                   Color="Color.Error"
-                                   Size="Size.Small"
-                                   StartIcon="@Icons.Material.Filled.GraphicEq"
-                                   title="Smooth Fade-Out Stop (S)"
-                                   Disabled="@(_room?.CurrentSong is null || _isFadingOut)"
-                                   OnClick="FadeOutStopAsync">
-                            @(_isFadingOut ? Lang.T("Screen.Fading") : Lang.T("Screen.FadeStop"))
-                        </MudButton>
-
-                        <MudButton Variant="Variant.Filled"
-                                   Color="Color.Primary"
-                                   Size="Size.Small"
-                                   StartIcon="@Icons.Material.Filled.SkipNext"
-                                   title="Next Song (N)"
-                                   Disabled="@(_room?.CurrentSong is null)"
-                                   OnClick="SkipSongAsync">
-                            @Lang.T("Screen.Next")
-                        </MudButton>
-                    </div>
-
-                    <div class="d-flex align-center gap-2 flex-wrap">
-                        <!-- Volume -->
-                        <div class="d-flex align-center gap-1">
-                            <MudIconButton Icon="@(_isMuted || _volume == 0 ? Icons.Material.Filled.VolumeOff : Icons.Material.Filled.VolumeUp)"
-                                           Size="Size.Small"
-                                           Color="Color.Inherit"
-                                           title="Toggle Mute"
-                                           OnClick="ToggleMuteAsync" />
-                            <input type="range"
-                                   class="nk-vol-slider"
-                                   min="0"
-                                   max="100"
-                                   step="2"
-                                   value="@_volume"
-                                   @oninput="OnVolumeInput" />
-                        </div>
-
-                        <!-- Tempo / Playback Rate -->
-                        <div class="d-flex align-center" style="background:rgba(255,255,255,0.05);border-radius:8px;padding:2px 4px;">
-                            <MudIconButton Icon="@Icons.Material.Filled.Remove"
-                                           Size="Size.Small"
-                                           title="Slower ([)"
-                                           Disabled="@(_room?.CurrentSong is null || _playbackRate <= TempoSteps[0])"
-                                           OnClick="() => StepTempoAsync(-1)" />
-                            <MudButton Variant="Variant.Text"
-                                       Size="Size.Small"
-                                       Class="nk-tabular"
-                                       Style="min-width:52px;color:#22D3EE;"
-                                       title="Click to reset tempo to 100%"
-                                       Disabled="@(_room?.CurrentSong is null)"
-                                       OnClick="ResetTempoAsync">
-                                @($"{Math.Round(_playbackRate * 100)}%")
-                            </MudButton>
-                            <MudIconButton Icon="@Icons.Material.Filled.Add"
-                                           Size="Size.Small"
-                                           title="Faster (])"
-                                           Disabled="@(_room?.CurrentSong is null || _playbackRate >= TempoSteps[^1])"
-                                           OnClick="() => StepTempoAsync(1)" />
-                        </div>
-
-                        <!-- Auto Skip Intro / Outro Toggle -->
-                        <MudButton Variant="@(_autoSkipIntroOutro ? Variant.Filled : Variant.Outlined)"
-                                   Color="@(_autoSkipIntroOutro ? Color.Tertiary : Color.Inherit)"
-                                   Size="Size.Small"
-                                   StartIcon="@Icons.Material.Filled.FastForward"
-                                   title="Automatically skip 8s intro and 8s outro"
-                                   OnClick="ToggleAutoSkipIntroOutroAsync">
-                            @Lang.T("Screen.IntroOutro")
-                        </MudButton>
-
-                        <MudIconButton Icon="@Icons.Material.Filled.Search"
-                                       Color="Color.Secondary"
-                                       title="Search & Add Song"
-                                       OnClick="OpenSearchTab" />
-                        <MudIconButton Icon="@Icons.Material.Filled.Fullscreen"
-                                       Color="Color.Inherit"
-                                       title="Toggle Fullscreen (F)"
-                                       OnClick="ToggleFullscreenAsync" />
-                        <MudIconButton Icon="@(_showSidebar ? Icons.Material.Filled.CloseFullscreen : Icons.Material.Filled.QrCode2)"
-                                       Color="Color.Secondary"
-                                       title="Toggle Queue & QR Sidebar"
-                                       OnClick="() => _showSidebar = !_showSidebar" />
-                    </div>
-                </div>
-
-                <MudText Typo="Typo.caption" Style="color:#94A3B8;display:block;margin-top:8px;">
-                    @Lang.T("Screen.Shortcuts")
-                </MudText>
-            </div>
         </div>
     </MudItem>
 
     @if (_showSidebar)
     {
-        <MudItem xs="12" lg="4">
-            <MudPaper Elevation="0" Class="pa-4 mb-3 text-center nk-side-card">
-                <MudText Typo="Typo.subtitle2" Color="Color.Secondary">@Lang.T("Screen.RoomCode")</MudText>
-                <MudText Typo="Typo.h4" Class="karaoke-title nk-tabular" Color="Color.Primary">@RoomCode.ToUpperInvariant()</MudText>
-                @if (!string.IsNullOrEmpty(_qrDataUri))
-                {
-                    <div class="nk-qr-quiet my-2">
-                        <img src="@_qrDataUri" alt="Scan to join room" style="width:164px;height:164px;display:block;" />
+        <MudItem xs="12" lg="3" Class="d-flex flex-column">
+            <!-- Compact Horizontal QR Card (matches Manual ref-screen) -->
+            <MudPaper Elevation="0" Class="pa-3 mb-2 nk-side-card">
+                <div class="d-flex align-center gap-3">
+                    @if (!string.IsNullOrEmpty(_qrDataUri))
+                    {
+                        <div class="nk-qr-quiet" style="padding:6px;flex-shrink:0;">
+                            <img src="@_qrDataUri" alt="Scan to join room" style="width:88px;height:88px;display:block;" />
+                        </div>
+                    }
+                    <div style="min-width:0;flex:1;">
+                        <MudText Typo="Typo.caption" Style="color:#94A3B8;font-weight:600;letter-spacing:0.05em;">
+                            @Lang.T("Screen.ScanToJoin")
+                        </MudText>
+                        <MudText Typo="Typo.h4" Class="karaoke-title nk-tabular" Style="color:#22D3EE;line-height:1.15;">
+                            @RoomCode.ToUpperInvariant()
+                        </MudText>
+                        <MudText Typo="Typo.caption" Class="d-block mt-1" Style="color:#94A3B8;">
+                            @Lang.T("Screen.ScanQrRemotes", _room?.ConnectedRemotesCount ?? 0)
+                        </MudText>
                     </div>
-                }
-                <MudText Typo="Typo.caption" Class="d-block" Style="color:#94A3B8;">
-                    @Lang.T("Screen.ScanQrRemotes", _room?.ConnectedRemotesCount ?? 0)
-                </MudText>
+                </div>
             </MudPaper>
 
-            <ReactionRail Class="mb-3" Style="height: 150px;" />
+            <!-- Floating Stickers Lane -->
+            <ReactionRail Class="mb-2" Style="height: 120px;" />
 
-            <MudPaper Elevation="0" Class="pa-3 nk-side-card">
+            <!-- Up Next & Search Card -->
+            <MudPaper Elevation="0" Class="pa-3 nk-side-card" Style="flex:1;">
                 <MudTabs @bind-ActivePanelIndex="_sidebarTabIndex"
                          Elevation="0"
                          Rounded="true"
                          Color="Color.Transparent"
                          SliderColor="Color.Secondary">
-                    <MudTabPanel Text="@Lang.T("Common.Search")" Icon="@Icons.Material.Filled.Search">
-                        <div class="pt-3">
-                            <SongSearchPanel RoomCode="@RoomCode" RequestedBy="Host" />
-                        </div>
-                    </MudTabPanel>
                     <MudTabPanel Text="@Lang.T("Screen.UpNextCount", _room?.Queue.Count ?? 0)" Icon="@Icons.Material.Filled.QueueMusic">
-                        <div class="pt-2">
+                        <div class="pt-2" style="max-height: 260px; overflow-y: auto;">
                             @if (_room?.Queue is { Count: > 0 })
                             {
-                                <MudList T="SongItem" Dense="true">
+                                <div class="d-flex flex-column gap-2">
                                     @foreach (var song in _room.Queue)
                                     {
-                                        <MudListItem>
-                                            <div class="d-flex justify-space-between align-center" style="width:100%;">
-                                                <div style="overflow:hidden;text-overflow:ellipsis;">
-                                                    <MudText Typo="Typo.body2" Style="color:#F8FAFC;">@song.Title</MudText>
-                                                    <MudText Typo="Typo.caption" Style="color:#94A3B8;">@Lang.T("Screen.RequestedBy", song.RequestedBy)</MudText>
-                                                </div>
-                                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                                               Size="Size.Small"
-                                                               Color="Color.Error"
-                                                               OnClick="() => RemoveSongAsync(song.Id)" />
+                                        <div class="d-flex align-center gap-2 pa-1" style="border-radius:8px;background:rgba(255,255,255,0.03);">
+                                            <img src="@($"https://i.ytimg.com/vi/{song.YouTubeVideoId}/mqdefault.jpg")"
+                                                 alt="@song.Title"
+                                                 style="width:48px;height:32px;object-fit:cover;border-radius:6px;flex-shrink:0;" />
+                                            <div style="min-width:0;flex:1;">
+                                                <MudText Typo="Typo.body2" Style="color:#F8FAFC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@song.Title</MudText>
+                                                <MudText Typo="Typo.caption" Style="color:#94A3B8;">@Lang.T("Screen.RequestedBy", song.RequestedBy)</MudText>
                                             </div>
-                                        </MudListItem>
+                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                           Size="Size.Small"
+                                                           Color="Color.Error"
+                                                           OnClick="() => RemoveSongAsync(song.Id)" />
+                                        </div>
                                     }
-                                </MudList>
+                                </div>
                             }
                             else
                             {
@@ -542,11 +437,179 @@
                             }
                         </div>
                     </MudTabPanel>
+                    <MudTabPanel Text="@Lang.T("Common.Search")" Icon="@Icons.Material.Filled.Search">
+                        <div class="pt-3">
+                            <SongSearchPanel RoomCode="@RoomCode" RequestedBy="Host" />
+                        </div>
+                    </MudTabPanel>
                 </MudTabs>
             </MudPaper>
         </MudItem>
     }
 </MudGrid>
+
+<!-- Full-Width Bottom Transport Dock -->
+<div class="nk-transport-dock">
+    <!-- Interactive Seekbar Row -->
+    <div class="d-flex align-center gap-3 mb-3">
+        <span class="nk-tabular" style="min-width:46px;font-size:0.85rem;color:#F8FAFC;">
+            @FormatTime(_currentTime)
+        </span>
+        <input type="range"
+               class="nk-seek-slider"
+               min="0"
+               max="@Math.Max(1, Math.Round(_duration))"
+               step="1"
+               value="@Math.Round(_isSeeking ? _seekPreviewTime : _currentTime)"
+               disabled="@(_room?.CurrentSong is null || _duration <= 0)"
+               @oninput="OnSeekInput"
+               @onchange="OnSeekCommit" />
+        <span class="nk-tabular" style="min-width:52px;text-align:right;font-size:0.85rem;color:#94A3B8;">
+            -@FormatTime(Math.Max(0, _duration - _currentTime))
+        </span>
+    </div>
+
+    <!-- 3-Zone Transport Controls Row -->
+    <div class="d-flex align-center justify-space-between flex-wrap gap-3">
+        <!-- Left: Tempo & Intro/Outro -->
+        <div class="d-flex align-center gap-2 flex-wrap">
+            <div class="d-flex align-center" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:999px;padding:2px 6px;">
+                <MudIconButton Icon="@Icons.Material.Filled.Remove"
+                               Size="Size.Small"
+                               title="Slower ([)"
+                               Disabled="@(_room?.CurrentSong is null || _playbackRate <= TempoSteps[0])"
+                               OnClick="() => StepTempoAsync(-1)" />
+                <MudButton Variant="Variant.Text"
+                           Size="Size.Small"
+                           Class="nk-tabular"
+                           Style="min-width:52px;color:#22D3EE;"
+                           title="Click to reset tempo to 100%"
+                           Disabled="@(_room?.CurrentSong is null)"
+                           OnClick="ResetTempoAsync">
+                    @($"{Math.Round(_playbackRate * 100)}%")
+                </MudButton>
+                <MudIconButton Icon="@Icons.Material.Filled.Add"
+                               Size="Size.Small"
+                               title="Faster (])"
+                               Disabled="@(_room?.CurrentSong is null || _playbackRate >= TempoSteps[^1])"
+                               OnClick="() => StepTempoAsync(1)" />
+            </div>
+
+            <MudButton Variant="@(_autoSkipIntroOutro ? Variant.Filled : Variant.Outlined)"
+                       Color="@(_autoSkipIntroOutro ? Color.Tertiary : Color.Inherit)"
+                       Size="Size.Small"
+                       Style="border-radius:999px;"
+                       StartIcon="@Icons.Material.Filled.FastForward"
+                       title="Automatically skip 8s intro and 8s outro"
+                       OnClick="ToggleAutoSkipIntroOutroAsync">
+                @Lang.T("Screen.IntroOutro")
+            </MudButton>
+        </div>
+
+        <!-- Center: Fade Stop, -10s, Big Play/Pause, +10s, Restart, Next -->
+        <div class="d-flex align-center gap-2 flex-wrap">
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Inherit"
+                       Size="Size.Small"
+                       Style="border-radius:999px;border-color:rgba(255,255,255,0.18);"
+                       StartIcon="@Icons.Material.Filled.GraphicEq"
+                       title="Smooth Fade-Out Stop (S)"
+                       Disabled="@(_room?.CurrentSong is null || _isFadingOut)"
+                       OnClick="FadeOutStopAsync">
+                @(_isFadingOut ? Lang.T("Screen.Fading") : Lang.T("Screen.FadeStop"))
+            </MudButton>
+
+            <MudIconButton Icon="@Icons.Material.Filled.Replay10"
+                           Size="Size.Small"
+                           Color="Color.Inherit"
+                           title="Back 10s"
+                           Disabled="@(_room?.CurrentSong is null)"
+                           OnClick="() => SeekRelativeAsync(-10)" />
+
+            @if (_room?.PlaybackState == PlaybackState.Playing)
+            {
+                <button type="button"
+                        class="nk-play-circle"
+                        title="@Lang.T("Screen.Pause") (Space)"
+                        disabled="@(_room?.CurrentSong is null)"
+                        @onclick="() => SetPlaybackAsync(PlaybackState.Paused)">
+                    <MudIcon Icon="@Icons.Material.Filled.Pause" />
+                </button>
+            }
+            else
+            {
+                <button type="button"
+                        class="nk-play-circle"
+                        title="@Lang.T("Screen.Play") (Space)"
+                        disabled="@(_room?.CurrentSong is null)"
+                        @onclick="() => SetPlaybackAsync(PlaybackState.Playing)">
+                    <MudIcon Icon="@Icons.Material.Filled.PlayArrow" />
+                </button>
+            }
+
+            <MudIconButton Icon="@Icons.Material.Filled.Forward10"
+                           Size="Size.Small"
+                           Color="Color.Inherit"
+                           title="Forward 10s"
+                           Disabled="@(_room?.CurrentSong is null)"
+                           OnClick="() => SeekRelativeAsync(10)" />
+
+            <button type="button"
+                    class="nk-round-btn"
+                    title="@Lang.T("Screen.Restart") (R)"
+                    disabled="@(_room?.CurrentSong is null)"
+                    @onclick="RestartSongAsync">
+                <MudIcon Icon="@Icons.Material.Filled.Replay" Size="Size.Small" />
+            </button>
+
+            <button type="button"
+                    class="nk-round-btn"
+                    title="@Lang.T("Screen.Next") (N)"
+                    disabled="@(_room?.CurrentSong is null)"
+                    @onclick="SkipSongAsync">
+                <MudIcon Icon="@Icons.Material.Filled.SkipNext" Size="Size.Small" />
+            </button>
+        </div>
+
+        <!-- Right: Volume, Search, Sidebar Toggle, Fullscreen -->
+        <div class="d-flex align-center gap-2 flex-wrap">
+            <div class="d-flex align-center gap-1">
+                <MudIconButton Icon="@(_isMuted || _volume == 0 ? Icons.Material.Filled.VolumeOff : Icons.Material.Filled.VolumeUp)"
+                               Size="Size.Small"
+                               Color="Color.Inherit"
+                               title="Toggle Mute"
+                               OnClick="ToggleMuteAsync" />
+                <input type="range"
+                       class="nk-vol-slider"
+                       min="0"
+                       max="100"
+                       step="2"
+                       value="@_volume"
+                       @oninput="OnVolumeInput" />
+            </div>
+
+            <MudIconButton Icon="@Icons.Material.Filled.Search"
+                           Size="Size.Small"
+                           Color="Color.Secondary"
+                           title="Search & Add Song"
+                           OnClick="OpenSearchTab" />
+            <MudIconButton Icon="@(_showSidebar ? Icons.Material.Filled.CloseFullscreen : Icons.Material.Filled.QrCode2)"
+                           Size="Size.Small"
+                           Color="Color.Secondary"
+                           title="Toggle Queue & QR Sidebar"
+                           OnClick="() => _showSidebar = !_showSidebar" />
+            <MudIconButton Icon="@Icons.Material.Filled.Fullscreen"
+                           Size="Size.Small"
+                           Color="Color.Inherit"
+                           title="Toggle Fullscreen (F)"
+                           OnClick="ToggleFullscreenAsync" />
+        </div>
+    </div>
+
+    <MudText Typo="Typo.caption" Align="Align.Center" Style="color:#94A3B8;display:block;margin-top:8px;">
+        @Lang.T("Screen.Shortcuts")
+    </MudText>
+</div>
 
 @code {
     [Parameter] public string RoomCode { get; set; } = string.Empty;
@@ -565,7 +628,7 @@
     private void OpenSearchTab()
     {
         _showSidebar = true;
-        _sidebarTabIndex = 0;
+        _sidebarTabIndex = 1;
     }
     private string? _loadedVideoId;
     private bool _showSidebar = true;
@@ -609,6 +672,8 @@
         KaraokeClient.OnRoomUpdated += HandleRoomUpdated;
         KaraokeClient.OnPlaybackCommand += HandlePlaybackCommand;
         KaraokeClient.OnVolumeCommand += HandleVolumeCommand;
+        KaraokeClient.OnSeekCommand += HandleSeekCommand;
+        KaraokeClient.OnTempoCommand += HandleTempoCommand;
         Lang.OnLanguageChanged += HandleLanguageChanged;
 
         if (KaraokeClient.CurrentRoom?.RoomCode.Equals(RoomCode, StringComparison.OrdinalIgnoreCase) == true)
@@ -733,6 +798,10 @@
                     if (changed)
                     {
                         await InvokeAsync(StateHasChanged);
+                        if (_room?.CurrentSong is not null)
+                        {
+                            await KaraokeClient.SendPlaybackProgressAsync(RoomCode, _currentTime, _duration, _playbackRate);
+                        }
                     }
                 }
                 catch
@@ -767,6 +836,25 @@
             {
                 await JS.InvokeVoidAsync("nitkKaraokePlayer.pause");
             }
+            StateHasChanged();
+        });
+    }
+
+    private void HandleSeekCommand(double seconds)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            _currentTime = Math.Max(0, seconds);
+            await JS.InvokeVoidAsync("nitkKaraokePlayer.seekTo", _currentTime);
+            StateHasChanged();
+        });
+    }
+
+    private void HandleTempoCommand(double playbackRate)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            _playbackRate = await JS.InvokeAsync<double>("nitkKaraokePlayer.setPlaybackRate", playbackRate);
             StateHasChanged();
         });
     }
@@ -1072,6 +1160,8 @@
         KaraokeClient.OnRoomUpdated -= HandleRoomUpdated;
         KaraokeClient.OnPlaybackCommand -= HandlePlaybackCommand;
         KaraokeClient.OnVolumeCommand -= HandleVolumeCommand;
+        KaraokeClient.OnSeekCommand -= HandleSeekCommand;
+        KaraokeClient.OnTempoCommand -= HandleTempoCommand;
         Lang.OnLanguageChanged -= HandleLanguageChanged;
         _dotNetRef?.Dispose();
         try

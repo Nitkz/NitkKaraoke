@@ -213,6 +213,26 @@ public sealed class KaraokeHub(IRoomManager roomManager, RoomLibraryTracker libr
         await Clients.Group(GroupName(roomCode)).OnVolumeCommand(delta, isMuteToggle);
     }
 
+    public async Task SendSeekCommand(string roomCode, double seconds)
+    {
+        roomManager.TouchRoom(roomCode);
+        await Clients.Group(GroupName(roomCode)).OnSeekCommand(Math.Max(0, seconds));
+    }
+
+    public async Task SendTempoCommand(string roomCode, double playbackRate)
+    {
+        roomManager.TouchRoom(roomCode);
+        await Clients.Group(GroupName(roomCode)).OnTempoCommand(Math.Clamp(playbackRate, 0.5, 2.0));
+    }
+
+    public async Task SendPlaybackProgress(string roomCode, double currentTime, double duration, double playbackRate)
+    {
+        await Clients.OthersInGroup(GroupName(roomCode)).OnPlaybackProgress(
+            Math.Max(0, currentTime),
+            Math.Max(0, duration),
+            Math.Clamp(playbackRate, 0.5, 2.0));
+    }
+
     public Task SendHeartbeat(string roomCode)
     {
         roomManager.TouchRoom(roomCode);

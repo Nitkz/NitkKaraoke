@@ -181,11 +181,12 @@
             <input type="range"
                    class="nk-seek-range"
                    min="0"
-                   max="@Math.Max(1, _room?.CurrentSong?.DurationSeconds ?? 240)"
+                   max="@Math.Max(1, _liveDurationSeconds > 0 ? _liveDurationSeconds : (_room?.CurrentSong?.DurationSeconds ?? 240))"
                    value="@_previewSeekSeconds"
                    disabled="@(_room?.CurrentSong is null)"
-                   @oninput="OnSeekPreviewInput" />
-            <span class="nk-tabular" style="font-size: 0.75rem; color: var(--nk-text-secondary);">@FormatDuration(_room?.CurrentSong?.DurationSeconds ?? 0)</span>
+                   @oninput="OnSeekPreviewInput"
+                   @onchange="OnSeekCommitAsync" />
+            <span class="nk-tabular" style="font-size: 0.75rem; color: var(--nk-text-secondary);">@FormatDuration(_liveDurationSeconds > 0 ? _liveDurationSeconds : (_room?.CurrentSong?.DurationSeconds ?? 0))</span>
         </div>
 
         <div class="d-flex align-center gap-1">
@@ -774,6 +775,8 @@
 
     // Transport preview state
     private int _previewSeekSeconds;
+    private int _liveDurationSeconds;
+    private bool _isDraggingSeek;
     private double _tempo = 1.0;
 
     // Search state
@@ -833,6 +836,7 @@
         KaraokeClient.OnConnectionStateChanged += HandleConnectionStateChanged;
         KaraokeClient.OnHostPinChanged += HandleHostPinChanged;
         KaraokeClient.OnLibraryUpdated += HandleLibraryUpdated;
+        KaraokeClient.OnPlaybackProgress += HandlePlaybackProgress;
 
         if (KaraokeClient.CurrentRoom?.RoomCode.Equals(RoomCode, StringComparison.OrdinalIgnoreCase) == true)
         {
@@ -1105,24 +1109,56 @@
 
     private void OnSeekPreviewInput(ChangeEventArgs e)
     {
+        _isDraggingSeek = true;
         if (int.TryParse(e.Value?.ToString(), out var val))
         {
             _previewSeekSeconds = val;
         }
     }
 
-    private void NudgeSeek(int deltaSeconds)
+    private async Task OnSeekCommitAsync(ChangeEventArgs e)
     {
-        var max = _room?.CurrentSong?.DurationSeconds > 0 ? _room.CurrentSong.DurationSeconds : 600;
-        _previewSeekSeconds = Math.Clamp(_previewSeekSeconds + deltaSeconds, 0, max);
+        _isDraggingSeek = false;
+        if (int.TryParse(e.Value?.ToString(), out var val))
+        {
+            _previewSeekSeconds = val;
+        }
+        await KaraokeClient.SendSeekCommandAsync(RoomCode, _previewSeekSeconds);
     }
 
-    private void StepTempo(int delta)
+    private async Task NudgeSeek(int deltaSeconds)
+    {
+        var max = _liveDurationSeconds > 0
+            ? _liveDurationSeconds
+            : (_room?.CurrentSong?.DurationSeconds > 0 ? _room.CurrentSong.DurationSeconds : 600);
+        _previewSeekSeconds = Math.Clamp(_previewSeekSeconds + deltaSeconds, 0, max);
+        await KaraokeClient.SendSeekCommandAsync(RoomCode, _previewSeekSeconds);
+    }
+
+    private async Task StepTempo(int delta)
     {
         double[] steps = [0.75, 0.9, 1.0, 1.1, 1.25, 1.5];
         var idx = Array.FindIndex(steps, s => Math.Abs(s - _tempo) < 0.01);
         if (idx < 0) idx = 2;
         _tempo = steps[Math.Clamp(idx + delta, 0, steps.Length - 1)];
+        await KaraokeClient.SendTempoCommandAsync(RoomCode, _tempo);
+    }
+
+    private void HandlePlaybackProgress(double currentTime, double duration, double playbackRate)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (!_isDraggingSeek)
+            {
+                _previewSeekSeconds = (int)Math.Round(currentTime);
+            }
+            if (duration > 0)
+            {
+                _liveDurationSeconds = (int)Math.Round(duration);
+            }
+            _tempo = playbackRate;
+            StateHasChanged();
+        });
     }
 
     private Task ToggleShuffleAsync() =>
@@ -1330,5 +1366,6 @@
         KaraokeClient.OnConnectionStateChanged -= HandleConnectionStateChanged;
         KaraokeClient.OnHostPinChanged -= HandleHostPinChanged;
         KaraokeClient.OnLibraryUpdated -= HandleLibraryUpdated;
+        KaraokeClient.OnPlaybackProgress -= HandlePlaybackProgress;
     }
 }

@@ -27,6 +27,9 @@ public sealed class KaraokeClientService : IAsyncDisposable
     public event Action<RoomLibrarySnapshot>? OnLibraryUpdated;
     public event Action<string>? OnPlaybackCommand;
     public event Action<int, bool>? OnVolumeCommand;
+    public event Action<double>? OnSeekCommand;
+    public event Action<double>? OnTempoCommand;
+    public event Action<double, double, double>? OnPlaybackProgress;
     public event Action<string>? OnError;
     public event Action? OnHostPinChanged;
     public event Action<string, string>? OnReactionReceived;
@@ -68,6 +71,21 @@ public sealed class KaraokeClientService : IAsyncDisposable
             _hubConnection.On<int, bool>(nameof(IKaraokeClient.OnVolumeCommand), (delta, isMuteToggle) =>
             {
                 OnVolumeCommand?.Invoke(delta, isMuteToggle);
+            });
+
+            _hubConnection.On<double>(nameof(IKaraokeClient.OnSeekCommand), seconds =>
+            {
+                OnSeekCommand?.Invoke(seconds);
+            });
+
+            _hubConnection.On<double>(nameof(IKaraokeClient.OnTempoCommand), playbackRate =>
+            {
+                OnTempoCommand?.Invoke(playbackRate);
+            });
+
+            _hubConnection.On<double, double, double>(nameof(IKaraokeClient.OnPlaybackProgress), (currentTime, duration, playbackRate) =>
+            {
+                OnPlaybackProgress?.Invoke(currentTime, duration, playbackRate);
             });
 
             _hubConnection.On<string>(nameof(IKaraokeClient.OnErrorMessage), msg =>
@@ -358,6 +376,30 @@ public sealed class KaraokeClientService : IAsyncDisposable
         if (_hubConnection?.State == HubConnectionState.Connected)
         {
             await _hubConnection.InvokeAsync(nameof(IKaraokeHub.StopAllSfx), roomCode);
+        }
+    }
+
+    public async Task SendSeekCommandAsync(string roomCode, double seconds)
+    {
+        if (_hubConnection?.State == HubConnectionState.Connected)
+        {
+            await _hubConnection.InvokeAsync(nameof(IKaraokeHub.SendSeekCommand), roomCode, seconds);
+        }
+    }
+
+    public async Task SendTempoCommandAsync(string roomCode, double playbackRate)
+    {
+        if (_hubConnection?.State == HubConnectionState.Connected)
+        {
+            await _hubConnection.InvokeAsync(nameof(IKaraokeHub.SendTempoCommand), roomCode, playbackRate);
+        }
+    }
+
+    public async Task SendPlaybackProgressAsync(string roomCode, double currentTime, double duration, double playbackRate)
+    {
+        if (_hubConnection?.State == HubConnectionState.Connected)
+        {
+            await _hubConnection.InvokeAsync(nameof(IKaraokeHub.SendPlaybackProgress), roomCode, currentTime, duration, playbackRate);
         }
     }
 

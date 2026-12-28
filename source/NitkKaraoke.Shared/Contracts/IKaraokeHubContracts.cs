@@ -11,6 +11,9 @@ public interface IKaraokeClient
     Task OnRoomUpdated(KaraokeRoomInfo room);
     Task OnPlaybackCommand(string command);
     Task OnVolumeCommand(int deltaOrPercent, bool isMuteToggle);
+    Task OnSeekCommand(double seconds);
+    Task OnTempoCommand(double playbackRate);
+    Task OnPlaybackProgress(double currentTime, double duration, double playbackRate);
     Task OnErrorMessage(string message);
     Task OnHostPinChanged();
     Task OnLibraryUpdated(RoomLibrarySnapshot library);
@@ -43,6 +46,9 @@ public interface IKaraokeHub
     Task<RoomLibrarySnapshot> ToggleFavorite(string roomCode, FavoriteTrack track);
     Task<RoomLibrarySnapshot> ClearHistory(string roomCode);
     Task SendVolumeCommand(string roomCode, int delta, bool isMuteToggle);
+    Task SendSeekCommand(string roomCode, double seconds);
+    Task SendTempoCommand(string roomCode, double playbackRate);
+    Task SendPlaybackProgress(string roomCode, double currentTime, double duration, double playbackRate);
     Task SendHeartbeat(string roomCode);
     Task SendReaction(string roomCode, string stickerKey, string senderName);
     Task TriggerSfx(string roomCode, string sfxKey, string senderName, double volumeScale);
